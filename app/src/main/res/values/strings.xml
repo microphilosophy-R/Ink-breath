@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Ink &amp; Breath</string>
+    <string name="brand_zh">墨韵</string>
+    <string name="brand_en">INK &amp; BREATH</string>
+
+    <string name="onboarding_zh">按笔行墨，提笔出锋，长按砚台蘸墨</string>
+    <string name="onboarding_en">Press gently to deepen, release to lift smoothly. Hold the inkstone to soak ink.</string>
+
+    <string name="sound_on">音 · On</string>
+    <string name="sound_off">音 · Off</string>
+    <string name="sound_toggle_desc">Toggle ambient brush sound</string>
+
+    <string name="seal_glyph">印</string>
+    <string name="seal_toggle_desc">Toggle vermilion seal stamp</string>
+    <string name="seal_hint">轻点纸面落印 · Tap paper to stamp seal</string>
+
+    <string name="mode_water_zh">水写</string>
+    <string name="mode_water_en">Water Cloth</string>
+    <string name="mode_paper_zh">宣纸</string>
+    <string name="mode_paper_en">Xuan Paper</string>
+
+    <string name="fresh_sheet_zh">换纸</string>
+    <string name="fresh_sheet_en">Fresh Sheet</string>
+    <string name="fresh_sheet_desc">Wash canvas for a fresh Xuan paper sheet</string>
+
+    <string name="save_artwork_zh">存</string>
+    <string name="save_artwork_desc">Save calligraphy to Photos</string>
+    <string name="saved_toast">墨迹已存 · Saved to Photos</string>
+    <string name="save_failed_toast">保存未成 · Could not save image</string>
+
+    <string name="ink_level_low">枯 · Low</string>
+    <string name="ink_level_half">半 · Half</string>
+    <string name="ink_level_full">饱 · Full</string>
+    <string name="inkstone_desc">Hold to soak brush in inkstone</string>
+</resources>

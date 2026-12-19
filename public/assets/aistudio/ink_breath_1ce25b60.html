@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>墨韵 · Ink &amp; Breath</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-base: #F7F6F2;
+      --paper-ivory: #FDFDFB;
+      --ink-deep: #1C1B19;
+      --celadon: #C5D7CD;
+      --vermilion: #B93A32;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--paper-base);
+      font-family: 'Noto Serif SC', 'Cormorant Garamond', Georgia, serif;
+      color: var(--ink-deep);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #paperCanvas {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #inkCanvas {
+      z-index: 2;
+      cursor: none;
+    }
+
+    #inkCanvas.seal-cursor {
+      cursor: cell;
+    }
+
+    #cursorCanvas {
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Subtle UI chrome that fades out while actively writing */
+    .ritual-ui {
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s ease;
+    }
+
+    body.is-writing .ritual-ui {
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    /* Keep inkstone interactive even during writing so hovering/dipping works seamlessly */
+    body.is-writing #inkstoneWrap {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+
+    /* Tactile Inkstone Styling */
+    .inkstone-body {
+      background: radial-gradient(circle at 35% 30%, #3a3936 0%, #242320 55%, #161513 100%);
+      box-shadow:
+        0 10px 28px rgba(28, 27, 25, 0.18),
+        0 2px 6px rgba(28, 27, 25, 0.12),
+        inset 0 2px 5px rgba(255, 255, 255, 0.08),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .ink-pool {
+      background: radial-gradient(circle at 42% 38%, #282725 0%, #141312 65%, #0c0c0b 100%);
+      box-shadow:
+        inset 0 3px 8px rgba(0, 0, 0, 0.75),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.07);
+      transition: filter 0.35s ease;
+    }
+
+    .ink-pool.is-dipping {
+      filter: brightness(1.12) contrast(1.08);
+    }
+
+    @keyframes inkRipple {
+      0% {
+        transform: scale(0.25);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .ripple-ring {
+      animation: inkRipple 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes dryPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 0px rgba(197, 215, 205, 0));
+      }
+      50% {
+        filter: drop-shadow(0 0 8px rgba(197, 215, 205, 0.9));
+      }
+    }
+
+    .ink-dry-pulse {
+      animation: dryPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Gentle sheet wash transition */
+    #washOverlay {
+      transition: opacity 0.6s ease;
+    }
+
+    /* Minimal floating glass pill */
+    .washi-pill {
+      background: rgba(247, 246, 242, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(28, 27, 25, 0.08);
+      box-shadow: 0 4px 18px rgba(28, 27, 25, 0.04);
+    }
+  </style>
+</head>
+<body>
+  <!-- Procedural Xuan Paper Layer -->
+  <canvas id="paperCanvas"></canvas>
+
+  <!-- Active Sumi Ink & Seal Layer -->
+  <canvas id="inkCanvas"></canvas>
+
+  <!-- Floating Z-Height Brush Indicator Layer -->
+  <canvas id="cursorCanvas"></canvas>
+
+  <!-- Soft Wash Overlay for Fresh Sheet Transition -->
+  <div id="washOverlay" class="fixed inset-0 z-10 pointer-events-none opacity-0" style="background: #F7F6F2;"></div>
+
+  <!-- Whisper-Quiet Initial Onboarding Hint -->
+  <div id="onboardingHint" class="fixed inset-0 z-20 flex flex-col items-center justify-center pointer-events-none px-6 text-center transition-opacity duration-1000 ease-out">
+    <p class="text-xl sm:text-2xl tracking-[0.35em] text-[#1C1B19]/45 font-light mb-3">
+      按笔行墨，提笔出锋，长按砚台蘸墨
+    </p>
+    <p class="text-xs sm:text-sm tracking-[0.14em] text-[#1C1B19]/35 italic" style="font-family: 'Cormorant Garamond', Georgia, serif;">
+      Press gently to deepen, release to lift smoothly. Hold the inkstone or Space to soak ink.
+    </p>
+  </div>
+
+  <!-- Top-Left Minimal Brand Mark -->
+  <header class="ritual-ui fixed top-5 left-5 sm:top-7 sm:left-8 z-30 pointer-events-none">
+    <div class="flex items-baseline gap-2.5">
+      <span class="text-base sm:text-lg tracking-[0.22em] text-[#1C1B19]/65 font-normal">墨韵</span>
+      <span class="text-[11px] sm:text-xs tracking-[0.18em] text-[#1C1B19]/35 uppercase" style="font-family: 'Cormorant Garamond', Georgia, serif;">Ink &amp; Breath</span>
+    </div>
+  </header>
+
+  <!-- Top-Right Minimal Ritual Controls: Sound & Vermilion Seal -->
+  <div class="ritual-ui fixed top-4 right-4 sm:top-6 sm:right-7 z-30 flex items-center gap-2.5">
+    <!-- Sound Toggle -->
+    <button
+      id="soundToggle"
+      type="button"
+      title="Toggle brush sound"
+      class="washi-pill rounded-full px-3.5 py-2 flex items-center gap-2 text-xs tracking-wider text-[#1C1B19]/65 hover:text-[#1C1B19] hover:border-[#C5D7CD] transition-all cursor-pointer"
+    >
+      <span id="soundDot" class="w-1.5 h-1.5 rounded-full bg-[#C5D7CD] transition-colors"></span>
+      <span id="soundLabel">音 · On</span>
+    </button>
+
+    <!-- Vermilion Seal Stamp Toggle -->
+    <button
+      id="sealToggle"
+      type="button"
+      title="Place vermilion seal (印章)"
+      class="washi-pill rounded-full w-9 h-9 flex items-center justify-center text-sm font-medium transition-all cursor-pointer border border-[#B93A32]/30 text-[#B93A32] hover:bg-[#B93A32]/10"
+    >
+      印
+    </button>
+  </div>
+
+  <!-- Bottom-Left Surface Mode Toggle -->
+  <div class="ritual-ui fixed bottom-5 left-4 sm:bottom-7 sm:left-8 z-30 flex items-center gap-2.5">
+    <div class="washi-pill rounded-full p-1 flex items-center gap-1 text-xs">
+      <button
+        id="modeWaterBtn"
+        type="button"
+        class="rounded-full px-3 py-1.5 transition-all cursor-pointer bg-[#1C1B19]/8 text-[#1C1B19] font-normal tracking-wide"
+      >
+        水写 <span class="hidden sm:inline opacity-60 ml-0.5">Water Cloth</span>
+      </button>
+      <button
+        id="modePaperBtn"
+        type="button"
+        class="rounded-full px-3 py-1.5 transition-all cursor-pointer text-[#1C1B19]/50 hover:text-[#1C1B19]/80 tracking-wide"
+      >
+        宣纸 <span class="hidden sm:inline opacity-60 ml-0.5">Xuan Paper</span>
+      </button>
+    </div>
+
+    <!-- Fresh Sheet Button (visible only in Xuan Paper mode) -->
+    <button
+      id="freshSheetBtn"
+      type="button"
+      class="washi-pill rounded-full px-3.5 py-2 text-xs text-[#1C1B19]/60 hover:text-[#1C1B19] hover:border-[#C5D7CD] transition-all cursor-pointer hidden"
+    >
+      换纸 <span class="hidden sm:inline opacity-60 ml-0.5">Fresh Sheet</span>
+    </button>
+  </div>
+
+  <!-- Bottom-Right Tactile Inkstone (砚台) -->
+  <div
+    id="inkstoneWrap"
+    class="ritual-ui fixed bottom-5 right-5 sm:bottom-7 sm:right-8 z-30 flex flex-col items-center gap-1.5"
+  >
+    <div
+      id="inkstone"
+      role="button"
+      tabindex="0"
+      aria-label="Hold to soak brush in inkstone (or hold Spacebar)"
+      title="Hold to soak ink gradually (or hold Space)"
+      class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full inkstone-body flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-105 active:scale-95"
+    >
+      <!-- Ink Saturation Ring (SVG) -->
+      <svg class="absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+        <circle
+          cx="50" cy="50" r="46"
+          fill="none"
+          stroke="rgba(28, 27, 25, 0.08)"
+          stroke-width="1.6"
+        />
+        <circle
+          id="inkRing"
+          cx="50" cy="50" r="46"
+          fill="none"
+          stroke="#C5D7CD"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-dasharray="289.03"
+          stroke-dashoffset="0"
+          style="transition: stroke-dashoffset 0.08s linear, stroke 0.3s ease;"
+        />
+      </svg>
+
+      <!-- Inner Glossy Ink Pool -->
+      <div id="inkPool" class="relative w-11 h-11 sm:w-14 sm:h-14 rounded-full ink-pool overflow-hidden flex items-center justify-center">
+        <!-- Subtle specular sheen -->
+        <div id="inkSheen" class="w-4 h-2 rounded-full bg-white/10 -translate-x-2 -translate-y-2.5 rotate-[-25deg] blur-[1px] pointer-events-none transition-opacity duration-300"></div>
+      </div>
+    </div>
+    <span id="inkLevelLabel" class="text-[10px] tracking-[0.18em] text-[#1C1B19]/50 pointer-events-none transition-colors">
+      饱 · Full
+    </span>
+  </div>
+
+  <!-- Subtle Floating Seal Mode Hint -->
+  <div
+    id="sealHint"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 washi-pill rounded-full px-4 py-1.5 text-xs tracking-wider text-[#B93A32] opacity-0 pointer-events-none transition-opacity duration-300"
+  >
+    轻点纸面落印 · Click paper to stamp seal
+  </div>
+
+  <script>
+    /**
+     * 墨韵 · Ink & Breath
+     * Experience-first meditative Chinese calligraphy canvas.
+     * Features:
+     *  - Procedural Xuan paper fiber texture (#F7F6F2)
+     *  - Gradual time-based ink soaking (枯 Low / 半 Half / 饱 Full)
+     *  - True Press (按) & Smooth Lift (提) Z-height brush physics with floating tip indicator
+     *  - Unified center-out Catmull-Rom ink ribbon with fiber-modulated margins & longitudinal fēibái
+     *  - Water Cloth evaporation & Xuan Paper permanent modes
+     *  - Real-time synthesized Web Audio brush friction & liquid soak
+     */
+
+    (function () {
+      'use strict';
+
+      // --- DOM Elements ---
+      const paperCanvas = document.getElementById('paperCanvas');
+      const paperCtx = paperCanvas.getContext('2d', { alpha: false });
+      const inkCanvas = document.getElementById('inkCanvas');
+      const inkCtx = inkCanvas.getContext('2d', { alpha: true });
+      const cursorCanvas = document.getElementById('cursorCanvas');
+      const cursorCtx = cursorCanvas.getContext('2d', { alpha: true });
+
+      const onboardingHint = document.getElementById('onboardingHint');
+      const washOverlay = document.getElementById('washOverlay');
+      const soundToggle = document.getElementById('soundToggle');
+      const soundDot = document.getElementById('soundDot');
+      const soundLabel = document.getElementById('soundLabel');
+      const sealToggle = document.getElementById('sealToggle');
+      const sealHint = document.getElementById('sealHint');
+      const modeWaterBtn = document.getElementById('modeWaterBtn');
+      const modePaperBtn = document.getElementById('modePaperBtn');
+      const freshSheetBtn = document.getElementById('freshSheetBtn');
+      const inkstone = document.getElementById('inkstone');
+      const inkPool = document.getElementById('inkPool');
+      const inkSheen = document.getElementById('inkSheen');
+      const inkRing = document.getElementById('inkRing');
+      const inkLevelLabel = document.getElementById('inkLevelLabel');
+
+      // --- Application State ---
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        mode: 'water', // 'water' | 'paper'
+        soundEnabled: true,
+        sealMode: false,
+        sealChars: ['静', '墨'],
+        sealIndex: 0,
+        hasDrawnOnce: false,
+        isPointerDown: false,
+        isPointerInside: false,
+        activePointerId: null,
+        // Ink dipping state (0.0 .. 1.0, ~2.2s full soak)
+        inkLoad: 0.72, // Start at balanced Half-to-Full
+        isDippingPointer: false,
+        isDippingKey: false,
+        dipRippleTimer: 0,
+        lastFrameTime: performance.now(),
+        evapAccumulator: 0
+      };
+
+      // --- Spring-Damper Press (按) & Smooth Lift (提) Brush Physics ---
+      const brush = {
+        targetX: window.innerWidth * 0.5,
+        targetY: window.innerHeight * 0.5,
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.5,
+        vx: 0,
+        vy: 0,
+        // Smooth Z-axis pressure (0 = lifted in air, 1 = fully pressed)
+        pressure: 0,
+        pressureVel: 0,
+        hwPressure: 0.5, // hardware stylus pressure if available
+        currentRadius: 1,
+        holdTime: 0,
+        pauseTime: 0,
+        isTouchingPaper: false,
+        // Recent spine points for Catmull-Rom spline interpolation
+        splinePts: [],
+        lastDrawnPt: null
+      };
+
+      // Fast deterministic paper-grain heightmap for organic edges & fēibái
+      function paperGrain(x, y) {
+        const n1 = Math.sin(x * 0.16 + Math.cos(y * 0.21) * 1.9) * Math.cos(y * 0.15 - Math.sin(x * 0.12) * 1.6);
+        const n2 = Math.sin(x * 0.43 - y * 0.37) * 0.35;
+        return Math.max(0, Math.min(1, (n1 + n2 + 1.35) / 2.7));
+      }
+
+      // --- Procedural Xuan Paper Generator (#F7F6F2) ---
+      function renderXuanPaper() {
+        const w = state.width;
+        const h = state.height;
+        const ctx = paperCtx;
+
+        ctx.save();
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        // Warm washi ivory gradient base
+        const baseGrad = ctx.createRadialGradient(
+          w * 0.5, h * 0.48, Math.min(w, h) * 0.1,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.8
+        );
+        baseGrad.addColorStop(0, '#FDFDFB');
+        baseGrad.addColorStop(0.65, '#F7F6F2');
+        baseGrad.addColorStop(1, '#F0EEE7');
+        ctx.fillStyle = baseGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle organic paper grain speckle
+        const tileSize = 180;
+        const tile = document.createElement('canvas');
+        tile.width = tileSize;
+        tile.height = tileSize;
+        const tCtx = tile.getContext('2d');
+        const imgData = tCtx.createImageData(tileSize, tileSize);
+        const data = imgData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const grain = (Math.random() - 0.5) * 14;
+          const v = 243 + grain;
+          data[i] = Math.min(255, Math.max(0, v));
+          data[i + 1] = Math.min(255, Math.max(0, v - 1));
+          data[i + 2] = Math.min(255, Math.max(0, v - 5));
+          data[i + 3] = 28;
+        }
+        tCtx.putImageData(imgData, 0, 0);
+
+        const pattern = ctx.createPattern(tile, 'repeat');
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, w, h);
+
+        // Delicate long Xuan paper plant fibers
+        ctx.lineCap = 'round';
+        const fiberCount = Math.floor((w * h) / 4200);
+        for (let i = 0; i < fiberCount; i++) {
+          const fx = Math.random() * w;
+          const fy = Math.random() * h;
+          const len = 8 + Math.random() * 26;
+          const angle = Math.random() * Math.PI * 2;
+          const curve = (Math.random() - 0.5) * 6;
+
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.quadraticCurveTo(
+            fx + Math.cos(angle) * len * 0.5 + curve,
+            fy + Math.sin(angle) * len * 0.5 - curve,
+            fx + Math.cos(angle) * len,
+            fy + Math.sin(angle) * len
+          );
+          ctx.strokeStyle = Math.random() > 0.5
+            ? 'rgba(210, 204, 190, 0.16)'
+            : 'rgba(255, 255, 252, 0.35)';
+          ctx.lineWidth = 0.5 + Math.random() * 0.7;
+          ctx.stroke();
+        }
+
+        // Faint warm edge vignette
+        const vignette = ctx.createRadialGradient(
+          w * 0.5, h * 0.5, Math.min(w, h) * 0.35,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+        );
+        vignette.addColorStop(0, 'rgba(247, 246, 242, 0)');
+        vignette.addColorStop(1, 'rgba(218, 212, 198, 0.22)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.restore();
+      }
+
+      // --- Canvas Resize Handling ---
+      function resizeCanvases() {
+        const prevW = state.width;
+        const prevH = state.height;
+
+        let savedInk = null;
+        if (inkCanvas.width > 0 && inkCanvas.height > 0) {
+          savedInk = document.createElement('canvas');
+          savedInk.width = inkCanvas.width;
+          savedInk.height = inkCanvas.height;
+          savedInk.getContext('2d').drawImage(inkCanvas, 0, 0);
+        }
+
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        paperCanvas.width = Math.floor(state.width * state.dpr);
+        paperCanvas.height = Math.floor(state.height * state.dpr);
+        inkCanvas.width = Math.floor(state.width * state.dpr);
+        inkCanvas.height = Math.floor(state.height * state.dpr);
+        cursorCanvas.width = Math.floor(state.width * state.dpr);
+        cursorCanvas.height = Math.floor(state.height * state.dpr);
+
+        inkCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        cursorCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        renderXuanPaper();
+
+        if (savedInk && prevW > 0 && prevH > 0) {
+          inkCtx.save();
+          inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+          inkCtx.drawImage(savedInk, 0, 0);
+          inkCtx.restore();
+        }
+      }
+
+      // --- Procedural Web Audio Engine ---
+      const audio = {
+        ctx: null,
+        noiseNode: null,
+        filterNode: null,
+        gainNode: null,
+        soakFilter: null,
+        soakGain: null,
+        soakOsc: null,
+        soakOscGain: null,
+        initialized: false,
+
+        init() {
+          if (this.initialized) {
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+
+            // 2-second soft pink-ish paper noise buffer
+            const bufferSize = this.ctx.sampleRate * 2;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              data[i] = (b0 + b1 + b2 + white * 0.18) * 0.45;
+            }
+
+            // Brush friction chain
+            this.noiseNode = this.ctx.createBufferSource();
+            this.noiseNode.buffer = buffer;
+            this.noiseNode.loop = true;
+
+            this.filterNode = this.ctx.createBiquadFilter();
+            this.filterNode.type = 'bandpass';
+            this.filterNode.frequency.value = 600;
+            this.filterNode.Q.value = 1.2;
+
+            this.gainNode = this.ctx.createGain();
+            this.gainNode.gain.value = 0;
+
+            this.noiseNode.connect(this.filterNode);
+            this.filterNode.connect(this.gainNode);
+            this.gainNode.connect(this.ctx.destination);
+
+            // Liquid soak chain (shares noise source + warm resonant tone)
+            this.soakFilter = this.ctx.createBiquadFilter();
+            this.soakFilter.type = 'bandpass';
+            this.soakFilter.frequency.value = 320;
+            this.soakFilter.Q.value = 3.2;
+
+            this.soakGain = this.ctx.createGain();
+            this.soakGain.gain.value = 0;
+
+            this.noiseNode.connect(this.soakFilter);
+            this.soakFilter.connect(this.soakGain);
+            this.soakGain.connect(this.ctx.destination);
+
+            this.soakOsc = this.ctx.createOscillator();
+            this.soakOsc.type = 'sine';
+            this.soakOsc.frequency.value = 180;
+            this.soakOscGain = this.ctx.createGain();
+            this.soakOscGain.gain.value = 0;
+            this.soakOsc.connect(this.soakOscGain);
+            this.soakOscGain.connect(this.ctx.destination);
+
+            this.noiseNode.start();
+            this.soakOsc.start();
+            this.initialized = true;
+          } catch (err) {
+            // Gracefully ignore audio errors if blocked
+          }
+        },
+
+        updateBrushSound(speed, pressure, inkLoad, active) {
+          if (!this.initialized || !this.ctx || !state.soundEnabled) {
+            if (this.gainNode && this.ctx) {
+              this.gainNode.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+            }
+            return;
+          }
+
+          const now = this.ctx.currentTime;
+          if (!active || speed < 0.12 || pressure < 0.02) {
+            this.gainNode.gain.setTargetAtTime(0, now, 0.05);
+            return;
+          }
+
+          const normSpeed = Math.min(speed / 22, 1);
+          const dryness = 1 - inkLoad;
+          // Muffled wet glide when full & pressed; whispery dry fiber hiss when fast & low
+          const targetFreq = 320 + normSpeed * 1300 + dryness * 920 - pressure * 140;
+          const targetQ = 0.85 + dryness * 0.9;
+          const targetGain = Math.min(0.14, (0.012 + normSpeed * 0.08) * (0.35 + pressure * 0.65) * (0.7 + dryness * 0.45));
+
+          this.filterNode.frequency.setTargetAtTime(Math.max(180, targetFreq), now, 0.04);
+          this.filterNode.Q.setTargetAtTime(targetQ, now, 0.05);
+          this.gainNode.gain.setTargetAtTime(targetGain, now, 0.03);
+        },
+
+        updateSoakSound(isDipping, inkLoad) {
+          if (!this.initialized || !this.ctx || !state.soundEnabled) {
+            if (this.soakGain && this.ctx) {
+              this.soakGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+              this.soakOscGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+            }
+            return;
+          }
+          const now = this.ctx.currentTime;
+          if (!isDipping || inkLoad >= 0.999) {
+            this.soakGain.gain.setTargetAtTime(0, now, 0.08);
+            this.soakOscGain.gain.setTargetAtTime(0, now, 0.08);
+            return;
+          }
+
+          // Pitch and fullness rise gently as the brush absorbs ink
+          const targetFreq = 260 + inkLoad * 340;
+          const oscFreq = 155 + inkLoad * 125;
+          this.soakFilter.frequency.setTargetAtTime(targetFreq, now, 0.06);
+          this.soakGain.gain.setTargetAtTime(0.055, now, 0.06);
+          this.soakOsc.frequency.setTargetAtTime(oscFreq, now, 0.08);
+          this.soakOscGain.gain.setTargetAtTime(0.024, now, 0.08);
+        },
+
+        playSealSound() {
+          if (!state.soundEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+          oscGain.gain.setValueAtTime(0.001, now);
+          oscGain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+          oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      };
+
+      // --- Gradual Inkstone UI & Soaking Ritual ---
+      const RING_CIRCUMFERENCE = 289.03;
+
+      function updateInkstoneUI() {
+        const load = Math.max(0, Math.min(1, state.inkLoad));
+        const offset = RING_CIRCUMFERENCE * (1 - load);
+        inkRing.style.strokeDashoffset = offset.toFixed(2);
+
+        // Update 3-stage label & subtle gloss
+        if (load < 0.40) {
+          inkLevelLabel.textContent = '枯 · Low';
+          inkRing.style.stroke = load < 0.18 ? '#B93A32' : '#9AA69F';
+          inkSheen.style.opacity = '0.35';
+        } else if (load < 0.75) {
+          inkLevelLabel.textContent = '半 · Half';
+          inkRing.style.stroke = '#C5D7CD';
+          inkSheen.style.opacity = '0.65';
+        } else {
+          inkLevelLabel.textContent = '饱 · Full';
+          inkRing.style.stroke = '#98B8A7';
+          inkSheen.style.opacity = '1';
+        }
+
+        if (load < 0.18 && !state.isDippingPointer && !state.isDippingKey) {
+          inkstone.classList.add('ink-dry-pulse');
+        } else {
+          inkstone.classList.remove('ink-dry-pulse');
+        }
+      }
+
+      function spawnInkRipple() {
+        const ripple = document.createElement('div');
+        ripple.className = 'absolute inset-0 rounded-full border border-[#C5D7CD]/55 pointer-events-none ripple-ring';
+        inkPool.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 950);
+      }
+
+      // --- Vermilion Seal Stamp (印章 #B93A32) ---
+      function stampSeal(x, y) {
+        const char = state.sealChars[state.sealIndex % state.sealChars.length];
+        state.sealIndex++;
+
+        const size = 34;
+        const half = size / 2;
+        const ctx = inkCtx;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((Math.random() - 0.5) * 0.08);
+
+        ctx.fillStyle = 'rgba(185, 58, 50, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(-half, -half, size, size, 3);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(247, 246, 242, 0.86)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(-half + 3.5, -half + 3.5, size - 7, size - 7);
+
+        ctx.fillStyle = 'rgba(247, 246, 242, 0.94)';
+        ctx.font = '500 20px "Noto Serif SC", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(char, 0, 1.5);
+
+        // Subtle paper-grain distress speckles
+        ctx.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 28; i++) {
+          const sx = (Math.random() - 0.5) * size;
+          const sy = (Math.random() - 0.5) * size;
+          ctx.fillStyle = `rgba(0,0,0,${0.12 + Math.random() * 0.25})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 0.6 + Math.random() * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        setSealMode(false);
+        audio.playSealSound();
+      }
+
+      function setSealMode(enabled) {
+        state.sealMode = enabled;
+        if (enabled) {
+          inkCanvas.classList.add('seal-cursor');
+          sealToggle.classList.add('bg-[#B93A32]', 'text-[#FDFDFB]');
+          sealToggle.classList.remove('text-[#B93A32]');
+          sealHint.style.opacity = '1';
+        } else {
+          inkCanvas.classList.remove('seal-cursor');
+          sealToggle.classList.remove('bg-[#B93A32]', 'text-[#FDFDFB]');
+          sealToggle.classList.add('text-[#B93A32]');
+          sealHint.style.opacity = '0';
+        }
+      }
+
+      // --- Unified Center-Out Catmull-Rom Ink Ribbon Renderer ---
+      function catmullRom(p0, p1, p2, p3, t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return 0.5 * (
+          (2 * p1) +
+          (-p0 + p2) * t +
+          (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+          (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+        );
+      }
+
+      function renderUnifiedRibbonStep(a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.02) return;
+
+        const nx = -dy / dist;
+        const ny = dx / dist;
+
+        const wetness = Math.max(0, Math.min(1, state.inkLoad));
+        const speedNorm = Math.min(b.speed / 18, 1);
+        const rA = a.r;
+        const rB = b.r;
+
+        // Fiber-modulated outer edge stretch (hugs paper grain smoothly from center)
+        const grainL = 0.86 + paperGrain(b.x + nx * rB, b.y + ny * rB) * 0.28;
+        const grainR = 0.86 + paperGrain(b.x - nx * rB, b.y - ny * rB) * 0.28;
+
+        inkCtx.save();
+
+        // 1. Subtle wet capillary bleed halo (mòyùn) when ink is Full (>0.65) and moving slowly
+        if (wetness > 0.65 && speedNorm < 0.55) {
+          const bleedFactor = (wetness - 0.65) / 0.35;
+          const bleedAlpha = bleedFactor * (1 - speedNorm) * 0.042;
+          const bR = rB * (1.28 + bleedFactor * 0.22);
+          inkCtx.fillStyle = `rgba(28, 27, 25, ${bleedAlpha.toFixed(4)})`;
+          inkCtx.beginPath();
+          inkCtx.moveTo(a.x + nx * rA * 1.25, a.y + ny * rA * 1.25);
+          inkCtx.lineTo(b.x + nx * bR * grainL, b.y + ny * bR * grainL);
+          inkCtx.lineTo(b.x - nx * bR * grainR, b.y - ny * bR * grainR);
+          inkCtx.lineTo(a.x - nx * rA * 1.25, a.y - ny * rA * 1.25);
+          inkCtx.closePath();
+          inkCtx.fill();
+        }
+
+        // 2. Feathered outer ink margin stretching outward from the core
+        const marginAlpha = Math.min(0.68, (0.22 + wetness * 0.44) * (1 - speedNorm * 0.25));
+        inkCtx.fillStyle = `rgba(28, 27, 25, ${marginAlpha.toFixed(3)})`;
+        inkCtx.beginPath();
+        inkCtx.moveTo(a.x + nx * rA * grainL, a.y + ny * rA * grainL);
+        inkCtx.lineTo(b.x + nx * rB * grainL, b.y + ny * rB * grainL);
+        inkCtx.lineTo(b.x - nx * rB * grainR, b.y - ny * rB * grainR);
+        inkCtx.lineTo(a.x - nx * rA * grainR, a.y - ny * rA * grainR);
+        inkCtx.closePath();
+        inkCtx.fill();
+
+        // 3. Dense unified central spine (never fragmented)
+        const coreRatio = 0.52 + wetness * 0.26;
+        const coreAlpha = Math.min(0.95, 0.42 + wetness * 0.52);
+        inkCtx.fillStyle = `rgba(28, 27, 25, ${coreAlpha.toFixed(3)})`;
+        inkCtx.beginPath();
+        inkCtx.moveTo(a.x + nx * rA * coreRatio, a.y + ny * rA * coreRatio);
+        inkCtx.lineTo(b.x + nx * rB * coreRatio, b.y + ny * rB * coreRatio);
+        inkCtx.lineTo(b.x - nx * rB * coreRatio, b.y - ny * rB * coreRatio);
+        inkCtx.lineTo(a.x - nx * rA * coreRatio, a.y - ny * rA * coreRatio);
+        inkCtx.closePath();
+        inkCtx.fill();
+
+        // 4. Cohesive longitudinal dry-brush (fēibái) carved along stroke tangent when Low or Fast
+        const dryness = (1 - wetness) * 0.78 + speedNorm * 0.42;
+        if (dryness > 0.44 && rB > 2.2) {
+          const carveStrength = Math.min(0.82, (dryness - 0.44) * 1.35);
+          inkCtx.globalCompositeOperation = 'destination-out';
+          inkCtx.lineCap = 'butt';
+
+          // 3 continuous longitudinal fiber channels aligned with the stroke tangent
+          const channels = [-0.58, 0.14, 0.62];
+          for (let c = 0; c < channels.length; c++) {
+            const off = channels[c];
+            const g = paperGrain(b.x * 0.7 + c * 31, b.y * 0.7 + c * 17);
+            if (g > 0.36) {
+              const slitW = Math.max(0.55, rB * (0.14 + carveStrength * 0.16) * g);
+              inkCtx.strokeStyle = `rgba(0, 0, 0, ${(carveStrength * g * 0.75).toFixed(3)})`;
+              inkCtx.lineWidth = slitW;
+              inkCtx.beginPath();
+              inkCtx.moveTo(a.x + nx * rA * off, a.y + ny * rA * off);
+              inkCtx.lineTo(b.x + nx * rB * off, b.y + ny * rB * off);
+              inkCtx.stroke();
+            }
+          }
+        }
+
+        inkCtx.restore();
+
+        // Deplete ink load smoothly
+        const depletion = dist * (0.00042 + rB * 0.000016);
+        state.inkLoad = Math.max(0.02, state.inkLoad - depletion);
+        updateInkstoneUI();
+      }
+
+      // Add a new spine point and render smooth Catmull-Rom sub-steps (<= 1.2px)
+      function pushSpinePoint(x, y, r, speed) {
+        const pt = { x, y, r, speed };
+        brush.splinePts.push(pt);
+        if (brush.splinePts.length > 4) {
+          brush.splinePts.shift();
+        }
+
+        if (brush.splinePts.length === 1) {
+          brush.lastDrawnPt = pt;
+          return;
+        }
+
+        // Prepare 4 control points (duplicate ends for start of stroke)
+        const pts = brush.splinePts;
+        const p0 = pts.length >= 4 ? pts[0] : pts[0];
+        const p1 = pts.length >= 4 ? pts[1] : pts[Math.max(0, pts.length - 2)];
+        const p2 = pts[pts.length - 1];
+        const p3 = p2;
+
+        const segDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const steps = Math.max(1, Math.ceil(segDist / 1.15)); // <= 1.2px sub-stepping
+
+        let prev = brush.lastDrawnPt || p1;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const sx = catmullRom(p0.x, p1.x, p2.x, p3.x, t);
+          const sy = catmullRom(p0.y, p1.y, p2.y, p3.y, t);
+          const sr = p1.r + (p2.r - p1.r) * t;
+          const sp = p1.speed + (p2.speed - p1.speed) * t;
+          const curr = { x: sx, y: sy, r: sr, speed: sp };
+          renderUnifiedRibbonStep(prev, curr);
+          prev = curr;
+        }
+        brush.lastDrawnPt = prev;
+      }
+
+      // Subtle radial capillary bleed (mòyùn) when pausing with Full ink
+      function drawCapillaryBleed(x, y, radius) {
+        if (state.inkLoad < 0.65 || radius < 2) return;
+        const fullness = (state.inkLoad - 0.65) / 0.35;
+        const grain = paperGrain(x, y);
+        const bleedR = radius * (1.2 + fullness * 0.45 + grain * 0.2);
+        const alpha = fullness * 0.032;
+        const grad = inkCtx.createRadialGradient(x, y, radius * 0.25, x, y, bleedR);
+        grad.addColorStop(0, `rgba(28, 27, 25, ${alpha.toFixed(4)})`);
+        grad.addColorStop(1, 'rgba(28, 27, 25, 0)');
+
+        inkCtx.save();
+        inkCtx.fillStyle = grad;
+        inkCtx.beginPath();
+        inkCtx.arc(x, y, bleedR, 0, Math.PI * 2);
+        inkCtx.fill();
+        inkCtx.restore();
+
+        state.inkLoad = Math.max(0.02, state.inkLoad - 0.0009);
+        updateInkstoneUI();
+      }
+
+      // --- Floating Z-Height Brush Tip Indicator ---
+      function renderFloatingBrushCursor() {
+        cursorCtx.clearRect(0, 0, state.width, state.height);
+        if (!state.isPointerInside || state.sealMode) return;
+
+        const x = brush.x;
+        const y = brush.y;
+        const p = brush.pressure; // 0 = hovering high, 1 = pressed deep
+        const zHeight = Math.max(0, 1 - p);
+
+        cursorCtx.save();
+
+        // 1. Soft Z-height shadow when hovering above paper (shrinks & tightens as you press down)
+        if (zHeight > 0.05) {
+          const shadowOffset = zHeight * 9;
+          const shadowRadius = 5 + zHeight * 10;
+          const shadowAlpha = 0.04 + (1 - zHeight) * 0.06;
+          cursorCtx.fillStyle = `rgba(28, 27, 25, ${shadowAlpha.toFixed(3)})`;
+          cursorCtx.beginPath();
+          cursorCtx.arc(x + shadowOffset * 0.65, y + shadowOffset, shadowRadius, 0, Math.PI * 2);
+          cursorCtx.fill();
+        }
+
+        // 2. Delicate outer ink-fullness halo ring
+        const tipRadius = Math.max(2.2, brush.currentRadius);
+        const ringAlpha = 0.16 + p * 0.22;
+        cursorCtx.strokeStyle = state.inkLoad < 0.22
+          ? `rgba(185, 58, 50, ${(ringAlpha + 0.15).toFixed(3)})`
+          : `rgba(28, 27, 25, ${ringAlpha.toFixed(3)})`;
+        cursorCtx.lineWidth = 1;
+        cursorCtx.beginPath();
+        cursorCtx.arc(x, y, tipRadius + 2.5 + zHeight * 3, 0, Math.PI * 2);
+        cursorCtx.stroke();
+
+        // 3. Central brush-tip footprint (darkens & fills as pressure increases)
+        const coreAlpha = 0.18 + p * 0.52 * (0.4 + state.inkLoad * 0.6);
+        cursorCtx.fillStyle = `rgba(28, 27, 25, ${coreAlpha.toFixed(3)})`;
+        cursorCtx.beginPath();
+        cursorCtx.arc(x, y, Math.max(1.8, tipRadius * (0.45 + p * 0.55)), 0, Math.PI * 2);
+        cursorCtx.fill();
+
+        cursorCtx.restore();
+      }
+
+      // --- Pointer Event Handlers ---
+      function getPointerPos(e) {
+        return {
+          x: e.clientX,
+          y: e.clientY,
+          pressure: (e.pressure && e.pressure > 0 && e.pressure !== 0.5) ? e.pressure : 0.5
+        };
+      }
+
+      function dismissOnboarding() {
+        if (!state.hasDrawnOnce) {
+          state.hasDrawnOnce = true;
+          onboardingHint.style.opacity = '0';
+          setTimeout(() => {
+            onboardingHint.style.display = 'none';
+          }, 1100);
+        }
+      }
+
+      inkCanvas.addEventListener('pointerenter', (e) => {
+        state.isPointerInside = true;
+        const pos = getPointerPos(e);
+        brush.targetX = pos.x;
+        brush.targetY = pos.y;
+        if (!brush.isTouchingPaper) {
+          brush.x = pos.x;
+          brush.y = pos.y;
+        }
+      });
+
+      inkCanvas.addEventListener('pointerleave', () => {
+        if (!state.isPointerDown) {
+          state.isPointerInside = false;
+        }
+      });
+
+      inkCanvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        audio.init();
+        dismissOnboarding();
+        state.isPointerInside = true;
+
+        const pos = getPointerPos(e);
+
+        if (state.sealMode) {
+          stampSeal(pos.x, pos.y);
+          return;
+        }
+
+        state.isPointerDown = true;
+        state.activePointerId = e.pointerId;
+        inkCanvas.setPointerCapture(e.pointerId);
+        document.body.classList.add('is-writing');
+
+        brush.targetX = pos.x;
+        brush.targetY = pos.y;
+        brush.hwPressure = pos.pressure;
+        brush.holdTime = 0;
+        brush.pauseTime = 0;
+
+        // If starting fresh from air (not mid-lift silk-thread transition), start from a fine tip (no click-dump!)
+        if (brush.pressure < 0.03) {
+          brush.x = pos.x;
+          brush.y = pos.y;
+          brush.vx = 0;
+          brush.vy = 0;
+          brush.pressure = 0.05;
+          brush.pressureVel = 0;
+          brush.splinePts = [];
+          brush.lastDrawnPt = null;
+        }
+      });
+
+      // Track pointer both when pressed AND when hovering (for smooth 提笔 lift & floating cursor)
+      window.addEventListener('pointermove', (e) => {
+        const pos = getPointerPos(e);
+        brush.targetX = pos.x;
+        brush.targetY = pos.y;
+        if (state.isPointerDown && e.pointerId === state.activePointerId) {
+          brush.hwPressure = pos.pressure;
+        }
+      });
+
+      function releasePress(e) {
+        if (!state.isPointerDown) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== state.activePointerId) return;
+        // Do NOT abruptly end the stroke; let the animation loop smoothly lift (提笔) pressure to 0!
+        state.isPointerDown = false;
+        state.activePointerId = null;
+        document.body.classList.remove('is-writing');
+      }
+
+      inkCanvas.addEventListener('pointerup', releasePress);
+      inkCanvas.addEventListener('pointercancel', releasePress);
+      window.addEventListener('blur', () => {
+        releasePress();
+        state.isDippingPointer = false;
+        state.isDippingKey = false;
+        inkPool.classList.remove('is-dipping');
+      });
+
+      // --- UI Controls Wiring ---
+      // Gradual time-based inkstone dipping (hold pointer down)
+      inkstone.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        audio.init();
+        state.isDippingPointer = true;
+        inkPool.classList.add('is-dipping');
+        spawnInkRipple();
+        state.dipRippleTimer = 0;
+      });
+
+      function stopPointerDip() {
+        if (state.isDippingPointer) {
+          state.isDippingPointer = false;
+          if (!state.isDippingKey) inkPool.classList.remove('is-dipping');
+        }
+      }
+      window.addEventListener('pointerup', stopPointerDip);
+      inkstone.addEventListener('pointerleave', stopPointerDip);
+
+      // Hold Spacebar to soak ink gradually
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat) {
+            audio.init();
+            state.isDippingKey = true;
+            inkPool.classList.add('is-dipping');
+            spawnInkRipple();
+            state.dipRippleTimer = 0;
+          }
+        } else if (e.code === 'Escape' && state.sealMode) {
+          setSealMode(false);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.isDippingKey = false;
+          if (!state.isDippingPointer) inkPool.classList.remove('is-dipping');
+        }
+      });
+
+      // Sound toggle
+      soundToggle.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) {
+          audio.init();
+          soundDot.classList.replace('bg-[#1C1B19]/20', 'bg-[#C5D7CD]');
+          soundLabel.textContent = '音 · On';
+        } else {
+          audio.updateBrushSound(0, state.inkLoad, false);
+          soundDot.classList.replace('bg-[#C5D7CD]', 'bg-[#1C1B19]/20');
+          soundLabel.textContent = '音 · Off';
+        }
+      });
+
+      // Seal toggle
+      sealToggle.addEventListener('click', () => {
+        setSealMode(!state.sealMode);
+      });
+
+      // Surface mode switching
+      function setSurfaceMode(mode) {
+        state.mode = mode;
+        if (mode === 'water') {
+          modeWaterBtn.classList.add('bg-[#1C1B19]/8', 'text-[#1C1B19]');
+          modeWaterBtn.classList.remove('text-[#1C1B19]/50');
+          modePaperBtn.classList.remove('bg-[#1C1B19]/8', 'text-[#1C1B19]');
+          modePaperBtn.classList.add('text-[#1C1B19]/50');
+          freshSheetBtn.classList.add('hidden');
+        } else {
+          modePaperBtn.classList.add('bg-[#1C1B19]/8', 'text-[#1C1B19]');
+          modePaperBtn.classList.remove('text-[#1C1B19]/50');
+          modeWaterBtn.classList.remove('bg-[#1C1B19]/8', 'text-[#1C1B19]');
+          modeWaterBtn.classList.add('text-[#1C1B19]/50');
+          freshSheetBtn.classList.remove('hidden');
+        }
+      }
+
+      modeWaterBtn.addEventListener('click', () => setSurfaceMode('water'));
+      modePaperBtn.addEventListener('click', () => setSurfaceMode('paper'));
+
+      // Fresh Sheet gentle wash transition
+      freshSheetBtn.addEventListener('click', () => {
+        washOverlay.style.opacity = '0.92';
+        setTimeout(() => {
+          inkCtx.save();
+          inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+          inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+          inkCtx.restore();
+          washOverlay.style.opacity = '0';
+        }, 420);
+      });
+
+      // --- Main 60fps Animation Loop ---
+      function animate(now) {
+        const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+        state.lastFrameTime = now;
+
+        // 1. Gradual Time-Based Ink Dipping (~2.2s from 0% to 100%)
+        const isDipping = state.isDippingPointer || state.isDippingKey;
+        if (isDipping && state.inkLoad < 1.0) {
+          state.inkLoad = Math.min(1.0, state.inkLoad + dt / 2.2);
+          updateInkstoneUI();
+
+          state.dipRippleTimer += dt;
+          if (state.dipRippleTimer >= 0.48) {
+            state.dipRippleTimer = 0;
+            spawnInkRipple();
+          }
+        }
+        audio.updateSoakSound(isDipping, state.inkLoad);
+
+        // 2. Spring-Damper XY Movement (runs both while pressed and while hovering/lifting)
+        const subSteps = 3;
+        const stiffness = state.isPointerDown ? 0.24 : 0.30;
+        const damping = state.isPointerDown ? 0.66 : 0.62;
+        let frameDist = 0;
+
+        for (let s = 0; s < subSteps; s++) {
+          const prevX = brush.x;
+          const prevY = brush.y;
+          const ax = (brush.targetX - brush.x) * stiffness;
+          const ay = (brush.targetY - brush.y) * stiffness;
+          brush.vx = (brush.vx + ax) * damping;
+          brush.vy = (brush.vy + ay) * damping;
+          brush.x += brush.vx;
+          brush.y += brush.vy;
+          frameDist += Math.hypot(brush.x - prevX, brush.y - prevY);
+        }
+
+        // 3. True Press (按) & Smooth Lift (提) Pressure Curve
+        const speedNorm = Math.min(frameDist / 16, 1);
+        if (state.isPointerDown) {
+          brush.holdTime += dt;
+          // Slower movement allows deeper press; faster movement naturally lightens
+          const speedTarget = 0.92 - speedNorm * 0.56;
+          const hwBoost = 0.72 + brush.hwPressure * 0.56;
+          const targetPressure = Math.min(1.0, Math.max(0.18, speedTarget * hwBoost));
+
+          // Spring-damper ease upward (eliminates harsh click-dump; brief pause swells belly)
+          const pForce = (targetPressure - brush.pressure) * 14.0;
+          brush.pressureVel = (brush.pressureVel + pForce * dt) * Math.pow(0.06, dt);
+          brush.pressure = Math.min(1.0, Math.max(0.04, brush.pressure + brush.pressureVel * dt * 8));
+        } else {
+          // Smooth Lift (提笔): ease pressure down to 0 over ~380ms while following hover
+          brush.pressureVel = 0;
+          if (brush.pressure > 0) {
+            brush.pressure *= Math.pow(0.0018, dt); // smooth exponential lift (~380ms)
+            if (brush.pressure < 0.015) {
+              brush.pressure = 0;
+              brush.splinePts = [];
+              brush.lastDrawnPt = null;
+              brush.isTouchingPaper = false;
+            }
+          }
+        }
+
+        // Compute organic brush radius from pressure & wetness
+        const wetBoost = 0.82 + state.inkLoad * 0.30;
+        const targetRadius = brush.pressure > 0.015
+          ? (1.1 + Math.pow(brush.pressure, 1.15) * 16.5) * wetBoost
+          : 1.0;
+        brush.currentRadius += (targetRadius - brush.currentRadius) * 0.28;
+
+        // 4. Render Unified Stroke if Brush Tip is Touching Paper
+        if (brush.pressure >= 0.015) {
+          brush.isTouchingPaper = true;
+          if (frameDist > 0.12) {
+            pushSpinePoint(brush.x, brush.y, brush.currentRadius, frameDist);
+            brush.pauseTime = 0;
+          } else if (state.isPointerDown) {
+            // Brief pause while pressed: gentle swelling belly & subtle Full-ink capillary bleed
+            brush.pauseTime += dt;
+            if (brush.pauseTime > 0.06 && brush.pauseTime < 1.8) {
+              drawCapillaryBleed(brush.x, brush.y, brush.currentRadius);
+            }
+          }
+          audio.updateBrushSound(frameDist, brush.pressure, state.inkLoad, true);
+        } else {
+          audio.updateBrushSound(0, 0, state.inkLoad, false);
+        }
+
+        // 5. Render Floating Z-Height Brush Indicator
+        renderFloatingBrushCursor();
+
+        // 6. Water Cloth Evaporation (~25-30s fade back to crisp Xuan paper)
+        if (state.mode === 'water') {
+          state.evapAccumulator += dt;
+          if (state.evapAccumulator >= 0.09) {
+            state.evapAccumulator = 0;
+            inkCtx.save();
+            inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+            inkCtx.globalCompositeOperation = 'destination-out';
+            inkCtx.fillStyle = 'rgba(0, 0, 0, 0.012)';
+            inkCtx.fillRect(0, 0, inkCanvas.width, inkCanvas.height);
+            inkCtx.restore();
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // --- Initialize ---
+      window.addEventListener('resize', resizeCanvases);
+      window.onload = function () {
+        resizeCanvases();
+        updateInkstoneUI();
+        state.lastFrameTime = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Ink & Breath",
+  "description": "A meditative Chinese calligraphy studio with procedural Xuan paper, responsive ink-brush physics, tactile inkstone soaking, and subtle ambient brush sound.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
