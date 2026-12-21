@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <title data-zh="墨韵 · Ink &amp; Breath">Ink &amp; Breath · 墨韵</title>
+    <link rel="icon" href="/seal.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="landscape"></div>
+    <header>
+      <div class="brand" data-zh="墨韵"><img src="/seal.svg" alt="" width="36" height="40" />Ink &amp; Breath</div>
+      <nav aria-label="Workspace" data-zh-label="书写模式">
+        <button id="practice" aria-pressed="true" data-zh="临帖">Practice</button>
+        <button id="free" aria-pressed="false" data-zh="自由书写">Free write</button>
+        <button id="lab" aria-pressed="false" data-zh="试笔">Brush lab</button>
+      </nav>
+      <div class="utilities">
+        <button id="sound" aria-pressed="true" aria-label="Brush sound" data-zh-label="书写音效"><i data-icon="wave"></i><span>Sound on</span></button>
+        <span class="divider"></span>
+        <button id="language" lang="zh-CN" aria-label="切换到简体中文">中文</button>
+        <button id="fullscreen" aria-label="Full screen" title="Full screen"><i data-icon="expand"></i></button>
+        <button id="help" aria-label="How to practice" title="How to practice" data-zh-label="练习指南"><i data-icon="help"></i></button>
+      </div>
+    </header>
+
+    <main id="desk">
+      <section class="details" aria-label="Practice settings" data-zh-label="练习设置">
+        <div id="lesson">
+          <div class="eyebrow" data-zh="例字">Character <span id="index">01 / 06</span></div>
+          <h1 id="title">Eternity</h1>
+          <div class="reading"><span id="glyph" lang="zh-CN">永</span><em id="pinyin">Yǒng</em><span class="dot"></span><span id="count">5 strokes</span></div>
+          <div class="lesson-controls">
+            <button id="previous" class="circle" aria-label="Previous character" title="Previous character" data-zh-label="上一个字"><i data-icon="left"></i></button>
+            <button id="next" class="circle" aria-label="Next character" title="Next character" data-zh-label="下一个字"><i data-icon="right"></i></button>
+            <button id="watch" title="Watch stroke order"><i data-icon="play"></i><span>Watch</span></button>
+          </div>
+        </div>
+        <div id="free-info" hidden>
+          <div class="eyebrow" data-zh="随心练习">Open practice</div>
+          <h1 data-zh="自由书写">Free write</h1>
+          <p id="free-tip">Slow down for a broad line.<br />Speed up for a fine tip.</p>
+        </div>
+      </section>
+
+      <div id="sheet" class="paper">
+        <div id="grid" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M0 0L100 100M0 100L100 0M0 50H100M50 0V100" />
+          </svg>
+        </div>
+        <canvas id="reference" width="1280" height="1280" aria-hidden="true"></canvas>
+        <canvas id="marks" width="1280" height="1280" aria-hidden="true"></canvas>
+        <canvas id="writing" class="interactive" width="1280" height="1280" tabindex="-1" aria-label="Writing paper. Drag slowly for broad strokes or quickly for fine strokes." data-zh-label="书写区。慢写笔画粗，快写笔画细。"></canvas>
+        <span id="cursor"></span>
+      </div>
+
+      <aside class="tools" aria-label="Ink and brush" data-zh-label="笔墨">
+        <div class="brush-stand">
+          <button id="handle" aria-label="Brush settings" title="Brush settings" data-zh-label="毛笔设置" aria-controls="options" aria-expanded="false"><span></span></button>
+        </div>
+        <button id="stone" aria-label="Hold to refill ink" data-zh-label="长按蘸墨" aria-describedby="ink-level" title="Hold here or press Space to refill" data-zh-title="按住砚台或空格键蘸墨">
+          <span class="well"></span>
+          <svg viewBox="0 0 104 104" aria-hidden="true">
+            <circle cx="52" cy="52" r="50" />
+            <circle id="level-ring" cx="52" cy="52" r="50" pathLength="100" stroke-dasharray="100" />
+          </svg>
+        </button>
+        <div id="ink-level" data-zh="墨量">Ink <span id="level">88%</span></div>
+        <small data-zh="长按蘸墨">Hold to refill</small>
+      </aside>
+
+      <div id="hint" role="status">Trace the character to begin</div>
+      <div class="toolbar" role="group" aria-label="Writing tools" data-zh-label="书写工具">
+        <button id="settings" aria-expanded="false" aria-controls="options" aria-label="Brush and paper settings" data-zh-label="笔纸设置">
+          <i data-icon="brush"></i><span id="model-label">Natural</span><i data-icon="down"></i>
+        </button>
+        <span class="divider"></span>
+        <button id="grid-toggle" title="Practice grid" aria-label="Practice grid" data-zh-label="米字格" aria-pressed="true"><i data-icon="grid"></i></button>
+        <button id="guide-toggle" title="Character guide" aria-label="Character guide" data-zh-label="范字" aria-pressed="true"><i data-icon="eye"></i></button>
+        <button id="stamp" title="Place seal" aria-label="Place seal" data-zh-label="钤印" aria-pressed="false"><i data-icon="stamp"></i></button>
+        <span class="divider"></span>
+        <button id="undo" title="Undo (Ctrl Z)" aria-label="Undo" data-zh-label="撤销" data-zh-title="撤销 (Ctrl Z)" disabled><i data-icon="undo"></i></button>
+        <button id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo" data-zh-label="重做" data-zh-title="重做 (Ctrl Shift Z)" disabled><i data-icon="redo"></i></button>
+        <button id="fresh" title="Fresh sheet" aria-label="Fresh sheet" data-zh-label="换张新纸"><i data-icon="clear"></i></button>
+        <span class="divider"></span>
+        <button id="save" title="Save PNG" aria-label="Save PNG" data-zh-label="保存为 PNG 图片"><i data-icon="save"></i></button>
+
+        <section id="options" class="popover" hidden aria-label="Brush and paper" data-zh-label="笔与纸">
+          <div class="setting-heading" data-zh="笔型">Brush model <button id="compare" data-zh="对比">Compare <i data-icon="right"></i></button></div>
+          <div class="choices" id="models" role="group" aria-label="Brush model" data-zh-label="笔型"></div>
+          <div id="adjustment">
+            <div class="setting-heading">
+              <label for="smoothness" data-zh="平滑度">Smoothness</label>
+              <output id="smooth-value" for="smoothness">25%</output>
+            </div>
+            <canvas id="swatch" width="640" height="132" aria-label="Live stroke preview"></canvas>
+            <input id="smoothness" type="range" min="0" max="100" value="25" aria-describedby="range-ends" />
+            <div id="range-ends" class="landmarks"><span data-zh="方折">Sharp</span><span data-zh="圆润">Smooth</span></div>
+            <div id="speed-options">
+              <div class="setting-heading">
+                <label for="speed-mix" data-zh="速度响应">Speed response</label>
+                <output id="speed-value" for="speed-mix">50%</output>
+              </div>
+              <input id="speed-mix" type="range" min="0" max="100" value="50" aria-describedby="speed-ends" />
+              <div id="speed-ends" class="landmarks"><span data-zh="渐变">Gradual</span><span data-zh="即时">Direct</span></div>
+            </div>
+            <div id="assistance-options">
+              <div class="setting-heading">
+                <label for="assistance" data-zh="笔法辅助">Calligraphic assistance</label>
+                <output id="assistance-value" for="assistance">50%</output>
+              </div>
+              <input id="assistance" type="range" min="0" max="100" value="50" aria-describedby="assistance-ends" />
+              <div id="assistance-ends" class="landmarks"><span data-zh="关闭">Off</span><span lang="zh-CN">永字八法</span><span data-zh="最强">Full</span></div>
+            </div>
+            <div id="pressure-options" hidden>
+              <div class="setting-heading">
+                <label for="pressure" data-zh="落笔力度">Starting pressure</label>
+                <output id="pressure-value" for="pressure">50%</output>
+              </div>
+              <input id="pressure" type="range" min="0" max="100" value="50" aria-describedby="pressure-ends" />
+              <div id="pressure-ends" class="landmarks"><span data-zh="笔尖">Tip</span><span data-zh="轻落">Light</span><span data-zh="重按">Planted</span></div>
+            </div>
+          </div>
+          <div class="setting-heading">
+            <label for="size" data-zh="笔径">Brush size</label>
+            <output id="size-value" for="size">56</output>
+          </div>
+          <input id="size" type="range" min="10" max="94" step="2" value="56" />
+          <div id="tip-options">
+            <div class="setting-heading" id="tips-label" data-zh="起笔与收笔">Stroke ends</div>
+            <div class="choices" id="tips" role="group" aria-labelledby="tips-label">
+              <button id="Auto" aria-pressed="true" data-zh="自动">
+                <svg viewBox="0 0 72 20" aria-hidden="true"><path d="M3 12 7 3Q24 12 69 5Q32 19 10 16Z"/></svg>
+                Auto
+              </button>
+              <button id="Pointed" aria-pressed="false" data-zh="尖锋">
+                <svg viewBox="0 0 72 20" aria-hidden="true"><path d="M2 14Q22 5 32 6Q52 7 70 3Q27 20 18 15Z"/></svg>
+                Pointed
+              </button>
+              <button id="Flat" aria-pressed="false" data-zh="平锋">
+                <svg viewBox="0 0 72 20" aria-hidden="true"><path d="M3 12 7 3Q24 11 63 2L69 6 65 13Q36 18 10 16Z"/></svg>
+                Flat
+              </button>
+            </div>
+            <p id="tip-info" aria-live="polite"></p>
+          </div>
+          <div class="setting-heading" data-zh="纸张">Surface</div>
+          <div class="choices" id="surface">
+            <button aria-pressed="true" id="paper" data-zh="宣纸">Xuan paper</button>
+            <button aria-pressed="false" id="water" data-zh="水写布">Water cloth</button>
+          </div>
+          <p id="surface-info">Ink stays until you change sheets.</p>
+        </section>
+      </div>
+    </main>
+
+    <main id="experiment" hidden>
+      <div class="choices" id="lab-mode" role="group" aria-label="Brush lab comparison" data-zh-label="试笔对比">
+        <button id="compare-brushes" aria-pressed="true" data-zh="笔型对比">Compare brushes</button>
+        <button id="compare-natural" aria-pressed="false" data-zh="自然笔辅助">Natural assistance</button>
+      </div>
+      <h1 id="lab-title">Natural and Physical</h1>
+      <p id="lab-hint">Draw on either sheet. Select a brush to use it on the desk.</p>
+      <div id="natural-controls" hidden>
+        <select id="yong" aria-label="Try a stroke of 永" data-zh-label="试写「永」字的一笔">
+          <option value="" data-zh="永字八法 · 选一笔试试">永字八法 · Try a stroke</option>
+          <option value="1" data-zh="1 · 侧 · 点">1 · 侧 · Dot</option>
+          <option value="2" data-zh="2 · 勒 努 趯 · 横折钩">2 · 勒 努 趯 · Hook</option>
+          <option value="3" data-zh="3 · 策 掠 · 提撇">3 · 策 掠 · Rise and sweep</option>
+          <option value="4" data-zh="4 · 啄 · 短撇">4 · 啄 · Short sweep</option>
+          <option value="5" data-zh="5 · 磔 · 捺">5 · 磔 · Right fall</option>
+        </select>
+      </div>
+      <div id="trials"></div>
+      <div class="lab-actions">
+        <button id="replay"><i data-icon="play"></i><span>Replay</span></button>
+        <button id="recording" data-zh="上一笔">Last stroke</button>
+        <button id="example" data-zh="示例">Example</button>
+      </div>
+    </main>
+
+    <span id="brush-follower" aria-hidden="true" hidden></span>
+    <div id="export-status" role="status" hidden></div>
+    <dialog id="instructions">
+      <button id="close" aria-label="Close" data-zh-label="关闭"><i data-icon="close"></i></button>
+      <div class="eyebrow" data-zh="墨韵">Ink &amp; Breath</div>
+      <h2 data-zh="练习指南">At the desk</h2>
+      <p data-zh="先看笔顺演示，再沿着范字描写。落笔时，范字会变淡。选择「自由书写」即可在白纸上挥毫。">Watch the strokes, then draw over the character. The guide softens as you write. Choose Free write for an empty sheet.</p>
+      <h3 data-zh="运笔轻重">Press and lift <span lang="zh-CN">按 · 提</span></h3>
+      <p data-zh="用手指、触控笔或鼠标书写。慢写笔画粗，快写笔画细。">Drag with a mouse, finger or pen. Slow down for a broad stroke and speed up for a fine line.</p>
+      <p data-zh="在底部工具栏打开毛笔菜单。将「平滑度」调向「方折」可保留棱角，调向「圆润」则转折更圆滑，粗细变化更柔和。">Open the brush menu in the bottom toolbar. Under Smoothness, Sharp keeps tight corners. Smooth rounds turns and eases changes in width.</p>
+      <p data-zh="使用「自然笔」时，将「速度响应」调向「即时」，加速时笔画会更快变细，减速时更快变粗。起笔与收笔的设置不受影响。">With Natural, move Speed response toward Direct to make the stroke narrow sooner as you accelerate and widen sooner as you slow down. Your choice of stroke ends stays the same.</p>
+      <p data-zh="「笔法辅助」会随运笔修饰自然笔的笔画轮廓。在「试笔」中选择「自然笔辅助」，可与辅助为 0% 的原笔迹对比，也可以试写「永」字的五个笔画。">Calligraphic assistance shapes Natural’s edges as you write. In Brush lab, choose Natural assistance to compare your stroke with the original at 0%, or try the five strokes of 永.</p>
+      <h3 data-zh="仿真笔">The Physical brush <span lang="zh-CN">笔锋</span></h3>
+      <p data-zh="在毛笔菜单中选择「仿真笔」。将「落笔力度」调至「轻落」可细笔起势，调至「重按」则起笔更粗。缓行可让笔毫铺开。收笔时稍作停顿，笔画便显厚实；迅速提笔则可出锋。">Choose Physical in the brush menu. Set Starting pressure to Light for a fine entry or Planted for a broad one. Move slowly to keep the hairs spread. Pause for a broad stop or flick as you lift for a point.</p>
+      <h3 data-zh="蘸墨与选纸">Ink and paper <span lang="zh-CN">墨 · 纸</span></h3>
+      <p data-zh="按住砚台或空格键蘸墨。墨少时，笔毫散开，留下飞白。水写布上的笔迹会在 30 秒内逐渐消失。">Hold the inkstone or Space to load ink. As the brush dries, the hairs separate and leave white gaps. Water cloth fades over 30 seconds.</p>
+      <p data-zh="在「试笔」中可以对比自然笔与仿真笔写出的上一笔。如需保留作品，请在退出前保存为 PNG 图片。">Brush lab shows your last stroke with Natural and Physical. Save a PNG before leaving the page to keep your work.</p>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

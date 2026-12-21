@@ -1,0 +1,527 @@
+:root {
+  --ink: #292923;
+  --soft: #69685f;
+  --red: #a83c28;
+  --line: #52492f32;
+  --serif: 'Baskerville', 'Baskerville Old Face', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --side: min(67vh, 49vw, 800px);
+  --top: clamp(76px, 11vh, 126px);
+  font: 15px/1.5 'Segoe UI', 'Helvetica Neue', sans-serif;
+  color: var(--ink);
+  background: #f5f3eb;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+#export-status {
+  position: fixed;
+  z-index: 100;
+  inset: auto 50% 12vh auto;
+  transform: translateX(50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: #fcfaf2;
+  background: var(--ink);
+  pointer-events: none;
+}
+body { margin: 0; min-height: 100dvh; user-select: none; -webkit-user-select: none }
+.landscape, .paper::before { background-image: url('/mountains.png'); background-repeat: no-repeat }
+.landscape {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-position: center bottom;
+  background-size: 100% 100%;
+  filter: saturate(.24) brightness(1.008);
+  opacity: .83;
+  pointer-events: none;
+}
+button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background .17s, color .17s, box-shadow .2s, transform .2s;
+}
+button:disabled { opacity: .32; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
+@media (hover: hover) {
+  button:enabled:hover { color: var(--red) }
+  .toolbar > button:hover:enabled { background: #2d241309 }
+}
+button:enabled:active { transform: translateY(1px) }
+i { display: inline-flex; flex: none }
+.divider { width: 1px; height: 21px; background: var(--line) }
+header {
+  height: var(--top);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 3.6vw;
+}
+.brand { display: flex; align-items: center; gap: 13px; font: 500 28px/1 var(--serif); letter-spacing: -.8px }
+.brand img { width: 37px; height: auto }
+nav, .utilities { display: flex; align-items: center }
+nav { gap: clamp(24px, 3.1vw, 55px) }
+nav button { height: 42px; color: #65635b; position: relative; font-weight: 500 }
+nav button[aria-pressed=true] { color: var(--red) }
+nav button[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 22px;
+  background: var(--red);
+}
+.utilities { justify-self: end; color: #494942; gap: 8px; font-size: 14px }
+.utilities button { min-width: 35px; height: 40px }
+.utilities .divider { margin: 0 6px 0 14px }
+#language { font-weight: 500; letter-spacing: .04em }
+html:lang(zh) .brand { letter-spacing: .12em }
+html:lang(zh) #glyph { display: none }
+html:lang(zh) #hint { font-style: normal }
+#desk {
+  min-height: calc(100dvh - var(--top));
+  display: grid;
+  grid-template-columns: 1fr var(--side) 1fr;
+  grid-template-rows: var(--side) clamp(43px, 6.7vh, 85px) auto;
+  align-content: center;
+  justify-items: center;
+  padding: 2vh 0 3.5vh;
+}
+.details, .tools, .toolbar, header, #hint { transition: opacity .6s ease }
+.writing :is(.details, .tools, .toolbar, header, #hint) { opacity: .26 }
+.details {
+  justify-self: center;
+  padding-left: 2vw;
+  margin-top: calc(var(--side) * .165);
+  width: fit-content;
+}
+.eyebrow {
+  color: var(--red);
+  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eyebrow::before { content: ''; width: 23px; height: 1px; background: currentColor }
+#index { font-weight: 500; letter-spacing: .09em }
+h1, h2 { font: 400 clamp(40px, 3.6vw, 67px)/1.14 var(--serif); margin: 19px 0 10px; letter-spacing: -.038em }
+.reading { display: flex; gap: 11px; align-items: center; color: var(--soft); font-size: 14px }
+#glyph { font: 24px/1.2 KaiTi, STKaiti, 'Noto Serif SC', serif; color: #3b3932 }
+#pinyin { font: italic 19px 'Times New Roman', 'Palatino Linotype', serif }
+.dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor }
+.lesson-controls { display: flex; align-items: center; gap: 11px; margin-top: 31px }
+.circle { border: 1px solid #544c373f; border-radius: 50%; width: 38px; height: 38px; background: #fffffc30 }
+.circle:hover { border-color: currentColor }
+#watch { margin-left: 10px; color: var(--red); font-size: 14px; font-weight: 500; gap: 6px; height: 36px }
+#watch svg, .lab-actions svg { width: 16px; height: 16px }
+#free-info p { color: var(--soft); margin: 14px 0; line-height: 1.8 }
+.paper {
+  background-color: #fffdf5;
+  position: relative;
+  isolation: isolate;
+  box-shadow: 1px 2px 4px #56452d13, 3px 10px 25px #49351b13, 0 0 44px #594b3010;
+}
+.paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .6;
+  background-position: 61% top;
+  background-size: 260% 185%;
+  filter: saturate(.32) brightness(1.017);
+}
+#sheet { width: var(--side); height: var(--side); cursor: none; overflow: hidden }
+#sheet.cloth { background-color: #e4e5de }
+#sheet.cloth::before { opacity: .27 }
+#grid {
+  position: absolute;
+  inset: 5.6%;
+  border: 1px solid #b663506b;
+  pointer-events: none;
+}
+#grid svg { width: 100%; height: 100%; display: block }
+#grid path { fill: none; stroke: #b4614a66; stroke-dasharray: 5 6; stroke-width: .95; vector-effect: non-scaling-stroke }
+canvas { display: block; width: 100%; height: 100% }
+#sheet canvas { position: absolute; inset: 0; mix-blend-mode: multiply }
+#reference { transition: opacity .32s }
+#reference.ghost { opacity: .135; transition-duration: .14s }
+.interactive { touch-action: none }
+#writing:focus { outline: none }
+#cursor {
+  position: absolute;
+  pointer-events: none;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  border: 1px solid #2b292780;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  box-shadow: 0 0 0 1px #ffffff59;
+  display: none;
+}
+.writing #cursor { visibility: hidden }
+#cursor::after { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: #36332c }
+#cursor.sealing { border-radius: 8%; background: #ac342224; border-color: var(--red) }
+#cursor.sealing::after { background: var(--red) }
+.tools {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding-right: 3vw;
+  gap: 0;
+  --stone: clamp(84px, calc(var(--side) * .197), 155px);
+}
+.brush-stand {
+  height: 58%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: calc(var(--side) * .043);
+}
+#handle {
+  height: 100%;
+  width: calc(var(--side) * .15);
+  transform: translateX(33%) rotate(8deg);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(4px 4px 3px #35280f40);
+  transition: transform .4s ease, opacity .18s;
+  z-index: 1;
+}
+#handle:hover { transform: translateX(23%) rotate(7deg) }
+#handle span, .well, #brush-follower::before {
+  background: url('/tools.png') no-repeat;
+  display: block;
+  pointer-events: none;
+}
+#handle span, #brush-follower::before { height: 100%; aspect-ratio: .10; background-size: auto 102%; background-position: 7.05% center }
+#brush-follower {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 2;
+  will-change: transform;
+}
+#brush-follower::before {
+  content: '';
+  transform-origin: 50% 99.5%;
+  transform: translate(-50%, -99.5%) rotate(34deg) scaleX(var(--spread, 1));
+  filter: drop-shadow(3px 4px 2px #26190f35);
+}
+#brush-follower.physical::before {
+  position: absolute;
+  z-index: 1;
+  clip-path: inset(0 0 20.6% 0);
+  transform-origin: 50% 79.4%;
+  transform: translate(-50%, -79.4%) rotate(34deg) scaleX(var(--spread, 1));
+}
+body:has(#brush-follower:not([hidden])) #handle { opacity: 0; pointer-events: none }
+#stone {
+  touch-action: none;
+  width: var(--stone);
+  height: var(--stone);
+  position: relative;
+  border-radius: 50%;
+}
+.well {
+  position: absolute;
+  inset: 5%;
+  background-size: 145% auto;
+  background-position: 84% 49.4%;
+  filter: drop-shadow(3px 7px 5px #392b1f44);
+  border-radius: 50%;
+}
+#stone svg { position: absolute; inset: 0; transform: rotate(-90deg); width: 100%; fill: none; stroke: #49352a26; stroke-width: 1.2 }
+#level-ring { stroke: #9c674a; stroke-linecap: round; stroke-width: 1.6 }
+#ink-level { margin-top: 10px; font-size: 15px; font-weight: 500 }
+#level { margin-left: 4px; font-variant-numeric: tabular-nums }
+.tools small { font-size: 12.5px; color: var(--soft); margin-top: 2px }
+.tools.low #ink-level, .tools.low small { color: var(--red) }
+.tools.dipping #handle { transform: translate(-7%, 19%) rotate(3deg) }
+.tools.dipping .well::after {
+  content: ''; position: absolute; inset: 16%; border: 1px solid #fff9;
+  border-radius: 50%; animation: ripple .9s infinite;
+}
+@keyframes ripple { from { transform: scale(.1) } to { transform: scale(1); opacity: 0 } }
+#hint { grid-column: 2; align-self: center; text-align: center; font: italic 16px/1.3 Georgia, serif; color: var(--soft) }
+.toolbar, .popover, dialog, .lab-actions {
+  background: #fcfbf5f5;
+  border: 1px solid #64523227;
+  border-radius: 16px;
+  box-shadow: 0 4px 9px #30220b08, 0 9px 24px #30220b09;
+}
+.toolbar {
+  grid-column: 2;
+  position: relative;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: 40px;
+  align-self: start;
+  font-size: 14px;
+}
+.toolbar > button { height: 42px; min-width: 42px; border-radius: 25px; padding: 0 9px }
+#settings[aria-expanded=true] { background: #2d241309 }
+.toolbar > [aria-pressed=true] { color: var(--red) }
+.toolbar > #stamp[aria-pressed=true] { background: #a83c2812 }
+.toolbar .divider { margin: 0 7px }
+#settings { font-weight: 500 }
+#settings i:last-child svg { width: 15px }
+#options { position: absolute; left: 0; bottom: calc(100% + 14px); width: min(344px, 92vw); padding: 21px; z-index: 2; max-height: calc(100dvh - 105px); overflow: auto; overscroll-behavior: contain; background: #fcfbf5 }
+.setting-heading { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 10px }
+#compare, .setting-heading output { color: var(--red); gap: 2px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums }
+#compare svg { width: 14px }
+.choices { display: flex; background: #433f310c; border-radius: 8px; padding: 3px }
+#models button { padding-inline: 4px }
+#models, #tip-options, #options #adjustment { margin-bottom: 15px }
+#swatch { width: 100%; height: auto; background-color: #ede9db78; border-radius: 6px; margin-bottom: 6px }
+#adjustment input { display: block; margin: 0; height: 22px }
+.landmarks { display: flex; justify-content: space-between; color: var(--soft); font-size: 12px }
+#pressure-options, #speed-options, #adjustment #assistance-options { margin-top: 14px }
+#adjustment :is(#pressure-options, #speed-options) .setting-heading, #assistance-options .setting-heading { margin-bottom: 4px }
+#pressure-ends { display: grid; grid-template-columns: 1fr auto 1fr }
+#pressure-ends span:last-child { text-align: right }
+#tips button { flex-direction: column; gap: 2px }
+#tips svg { width: 50px; height: 18px; fill: currentColor }
+#options #tip-info { margin-top: 7px; line-height: 1.35 }
+.choices button { flex: 1; padding: 7px; font-size: 13px; border-radius: 6px }
+.choices [aria-pressed=true] { background: #fffef7; color: var(--red); box-shadow: 0 2px 4px #2414020d }
+input { width: 100%; accent-color: var(--red); margin: 0 0 20px; cursor: pointer }
+#options p { font-size: 13px; margin: 10px 0 0; color: var(--soft) }
+dialog { padding: clamp(24px, 4vw, 38px); padding-right: 56px; width: min(460px, 92vw); max-height: 92dvh; overflow: auto; overscroll-behavior: contain; color: inherit }
+dialog::backdrop { background: #2620174a; backdrop-filter: blur(4px) }
+#close {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -12px -48px 0 0;
+  height: 44px;
+  width: 44px;
+  border-radius: 50%;
+  background: #fcfbf5;
+}
+h2 { font-size: 36px }
+h3 { margin: 20px 0 4px; font: 21px/1.4 var(--serif) }
+h3 span { color: var(--red); font: 16px KaiTi, serif; margin-left: 5px }
+dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
+#experiment { display: flex; flex-direction: column; align-items: center; padding: 2dvh 3vw; text-align: center }
+#experiment h1 { margin: 10px 0; font-size: clamp(32px, 3.4vw, 56px) }
+#experiment p { color: var(--soft); margin: 0 }
+#trials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, max(590px, 200dvh - 820px), 1040px);
+  gap: clamp(14px, 1.6vw, 28px);
+  margin: 2dvh 0;
+}
+.trial { padding: clamp(10px, 1vw, 16px); text-align: left }
+.trial canvas { aspect-ratio: 1; height: auto; cursor: crosshair }
+.trial canvas:active { cursor: none }
+.trial button { width: 100%; justify-content: space-between }
+.trial :is(h2, button) { font: 22px/1.25 var(--serif); margin: 0; padding: 6px; letter-spacing: normal }
+.trial button[aria-pressed=true], .lab-actions [aria-pressed=true] { color: var(--red) }
+.trial button[aria-pressed=false] svg { visibility: hidden }
+.trial p { font-size: 14px; padding: 0 6px 5px }
+.lab-actions { display: flex; gap: 12px; padding: 9px 18px; border-radius: 32px; font-size: 14px }
+.lab-actions button { padding: 7px 8px }
+#lab-mode { background: #e8e4d9; flex: none }
+#lab-mode button { padding-inline: 16px }
+#natural-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+#natural-controls #assistance-options { width: min(300px, 85vw) }
+#natural-controls input { display: block; margin: 0; height: 22px }
+#yong { background: #fffdf5; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; color: inherit }
+.paired #trials { width: min(100%, max(590px, 200dvh - 920px), 980px) }
+@media (max-height: 800px) and (min-width: 901px) {
+  #experiment { padding-block: 8px }
+  #experiment h1 { margin-block: 5px; font-size: 34px }
+  #natural-controls { margin-top: 8px }
+  #trials { margin-block: 10px; width: min(100%, max(510px, 200dvh - 750px)) }
+  .paired #trials { width: min(100%, max(510px, 200dvh - 875px)) }
+}
+@media (max-height: 760px) and (min-width: 901px) {
+  :root { --side: min(49vw, calc(100dvh - 215px)); --top: 72px }
+  #desk { padding: 8px 0 16px }
+  .tools { --stone: calc(var(--side) * .19) }
+  .brush-stand { height: 52% }
+  .toolbar { padding-block: 5px }
+}
+@media (max-height: 680px) and (min-width: 901px) {
+  .trial p { padding: 0 4px 2px; font-size: 13px }
+  .lab-actions { padding-block: 5px }
+}
+@media (max-width: 1050px) {
+  .details { padding: 0 }
+  .brand { font-size: 24px }
+  .utilities { gap: 2px }
+  .eyebrow { gap: 8px; font-size: 11px }
+  #experiment { padding: 1.5dvh 3vw; min-height: calc(100dvh - var(--top)); justify-content: center }
+  #experiment h1 { margin: 6px 0 }
+  .trial { padding: 8px }
+  .trial p { font-size: 13px; min-height: 0; padding-bottom: 5px }
+  .lab-actions { padding-block: 5px }
+}
+@media (max-width: 900px), (max-height: 555px) {
+  :root { --side: min(87vw, 57dvh, 610px); --top: 112px }
+  header { grid-template-columns: 1fr auto; grid-template-rows: 60px 44px; padding: 8px 5vw 0 }
+  .brand { font-size: clamp(17px, 5.4vw, 22px); gap: 2vw }
+  .brand img { width: clamp(22px, 7vw, 29px) }
+  nav { grid-row: 2; grid-column: 1 / -1; justify-self: center; gap: 32px; font-size: 14px }
+  .utilities { gap: 0 }
+  .utilities button { min-width: clamp(40px, 11.5vw, 46px); height: 44px }
+  .utilities span { display: none }
+  #desk { padding: 12px 0 22px; grid-template-columns: 1fr; grid-template-rows: auto var(--side) 44px auto; gap: 0; justify-content: center }
+  .details, #sheet, #hint, .tools, .toolbar { grid-column: 1 }
+  .details, .tools { width: min(92vw, max(var(--side), 300px)); grid-row: 1 }
+  .details { margin: 0 0 16px; min-height: 66px }
+  #lesson { display: grid; width: calc(100% - 62px); grid-template-columns: auto auto; align-items: center }
+  #lesson .eyebrow, .brush-stand, #free-info .eyebrow, .tools small, #glyph { display: none }
+  #title, #free-info h1 { font-size: clamp(23px, 7.4vw, 30px); margin: 0; line-height: 1.3 }
+  #free-info p { font-size: 13px; margin: 2px 0 0; line-height: 1.3 }
+  .reading { font-size: 12px; gap: 8px }
+  #pinyin { font-size: 15px }
+  .lesson-controls { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 4px; justify-self: start }
+  .circle { width: 40px; height: 40px }
+  #watch { min-width: 40px; height: 40px; margin-left: 2px; font-size: 13px }
+  .tools { height: 65px; align-items: end; padding-right: 0; pointer-events: none; --stone: 47px }
+  #stone { pointer-events: auto }
+  #ink-level { font-size: 11px; margin-top: 2px }
+  #level { margin-left: 0 }
+  .toolbar { padding: 6px 10px; font-size: 13px }
+  #hint { font-size: 14px }
+  #experiment > p { max-width: 36em; font-size: 14px }
+}
+@media (max-width: 590px) {
+  :root { --side: min(92vw, max(52dvh, 300px)) }
+  header { padding-inline: 3vw }
+  .landscape { background-size: auto 76%; background-position: 10% bottom; opacity: .55; mask-image: linear-gradient(transparent 24%,black 40%) }
+  .toolbar { width: min(95vw, 425px); padding: 6px; justify-content: space-evenly; gap: 0 }
+  .toolbar > button { padding: 0; min-width: 0; flex: 1 1 0; gap: 1px }
+  .toolbar .divider { margin: 0 2px }
+  .toolbar > #settings { flex: 1.4 1 0 }
+  #model-label, #watch span { display: none }
+  #lab-mode button { padding-inline: 10px }
+  #natural-controls { flex-direction: column; gap: 10px }
+  #trials { gap: 8px }
+  .trial { padding: 5px }
+  .trial :is(h2, button) { padding: 5px 2px; font-size: clamp(15px, 4vw, 19px); gap: 2px }
+  .trial svg { width: 15px }
+  .trial p { padding-inline: 2px }
+  .lab-actions { gap: 2px; padding: 5px 10px }
+  #experiment h1 { font-size: 28px }
+}
+@media (max-width: 380px) {
+  .toolbar { width: 97vw; padding-inline: 4px }
+  .toolbar .divider, #settings i:last-child { display: none }
+  .toolbar > #settings { flex: 1 }
+  .trial button { white-space: normal; text-align: left }
+}
+@media (max-height: 810px), (max-width: 590px) {
+  #options { padding: 12px 16px }
+  #options .setting-heading { margin-bottom: 4px }
+  #models, #tip-options, #options #adjustment, #size { margin-bottom: 9px }
+  .choices button { padding-block: 5px }
+  #options p { margin-top: 5px }
+}
+@media (max-height: 810px) {
+  #options { padding-block: 10px }
+  #options #swatch { margin-bottom: 0 }
+  #options :is(#speed-options, #pressure-options, #assistance-options) { margin-top: 6px }
+  #options :is(#models, #tip-options, #adjustment, #size) { margin-bottom: 6px }
+  #options .setting-heading { margin-bottom: 2px }
+  #options #tip-info { margin-top: 4px }
+}
+@media (max-width: 900px) and (max-height: 775px) {
+  :root { --top: 91px; --side: min(92vw, max(230px, 100dvh - 273px)) }
+  header { grid-template-rows: 46px 39px; padding-top: 4px }
+  #desk { padding: 5px 0 8px; grid-template-rows: auto var(--side) 33px auto }
+  .details { margin-bottom: 5px }
+  .toolbar { padding-block: 5px }
+  #natural-controls { margin-top: 6px; gap: 6px }
+  #experiment h1 { margin: 3px 0 }
+  #trials { margin-block: 8px }
+}
+@media (pointer: coarse) {
+  .choices button, #yong, .lab-actions button, .trial button { min-height: 40px }
+  #options #compare { min-height: 36px }
+  #adjustment input, #natural-controls input, #size { height: 32px }
+}
+/* In landscape, keep the paper and toolbar in reach without scrolling past a drawing surface. */
+@media (min-width: 480px) and (max-height: 555px) and (orientation: landscape),
+       (min-width: 556px) and (max-width: 900px) and (max-height: 700px) and (orientation: landscape) {
+  :root { --top: 52px; --side: min(100vw - 300px, 100dvh - 124px) }
+  header { grid-template-columns: 1fr auto 1fr; grid-template-rows: 1fr; padding: 0 2vw }
+  .brand { font-size: 19px; gap: 6px }
+  .brand img { width: 25px }
+  nav { grid-column: 2; grid-row: 1; gap: clamp(12px, 2.8vw, 28px) }
+  .utilities button { min-width: 40px }
+  #desk { grid-template-columns: 1fr var(--side) 1fr; grid-template-rows: calc(var(--side) - 48px) 48px auto; padding: 4px 0 6px }
+  #sheet { grid-column: 2; grid-row: 1 / 3 }
+  .details { margin: 0; padding: 0; width: 100%; text-align: center; align-self: center }
+  #lesson { display: block; width: 100% }
+  #title, #free-info h1 { font-size: 26px }
+  .reading, .lesson-controls { justify-content: center }
+  .lesson-controls { margin-top: 8px; justify-self: center }
+  #watch span { display: none }
+  #free-info p { padding-inline: 8px }
+  #hint { grid-row: 2; max-width: 17em; padding: 0 6px; font-size: 13px; text-wrap: balance }
+  .tools { grid-column: 3; grid-row: 1 / 3; width: 100%; height: 100%; align-items: center; --stone: clamp(60px, 18dvh, 96px) }
+  .tools small { display: block }
+  #ink-level { font-size: 13px }
+  .toolbar { grid-column: 1 / -1; margin-top: 8px; padding-block: 4px }
+}
+@media (max-width: 555px) and (orientation: landscape) {
+  .brand { font-size: 0 }
+}
+@media (min-width: 550px) and (max-height: 555px) and (orientation: landscape) {
+  #experiment {
+    display: grid;
+    grid-template-columns: minmax(245px, 32%) minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    column-gap: 12px;
+    padding: 8px 2vw;
+  }
+  #experiment h1 { font-size: 23px }
+  #experiment > p { font-size: 13px; text-wrap: balance }
+  #lab-mode { width: min(100%, 290px) }
+  #lab-mode button { white-space: normal; padding-inline: 4px }
+  #natural-controls { width: 100%; flex-direction: column; gap: 4px; margin-top: 4px }
+  #natural-controls #assistance-options { width: 95% }
+  #trials, .paired #trials { grid-column: 2; grid-row: 1 / 6; margin: 0; width: min(100%, max(305px, 200dvh - 370px)); gap: 8px }
+  .trial { padding: 5px }
+  .trial :is(h2, button) { padding: 3px 2px; font-size: 16px; gap: 2px; white-space: normal }
+  .trial p { padding: 2px; line-height: 1.35 }
+  .lab-actions { margin-top: 6px; padding: 2px 6px; gap: 2px }
+  .lab-actions button { padding: 6px; font-size: 13px; gap: 4px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { transition: none !important; animation: none !important }
+}

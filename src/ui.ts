@@ -1,0 +1,58 @@
+import { t } from './language.ts'
+
+export function el<T extends HTMLElement = HTMLButtonElement>(id: string) {
+  return document.getElementById(id) as T
+}
+
+const icons: Record<string, string> = {
+  wave: 'M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4',
+  mute: 'M3 10v4m4-8v11m5-6v10m0-18v3m5 1v4m4-1v4M2 2l20 20',
+  expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  shrink: 'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9.5 9.25a2.55 2.55 0 1 1 4.1 2.05Q12 12.3 12 13.6M12 16.7h.01',
+  left: 'M14.5 6.5 9 12l5.5 5.5',
+  right: 'M9.5 6.5 15 12l-5.5 5.5',
+  down: 'm6 9 6 6 6-6',
+  play: 'm7 4 12 8-12 8Z',
+  stop: 'M6 6h12v12H6Z',
+  brush: 'M9 13C12 8 17 3 20 2q2-.4 1.4 1.5C20 7 15 12 11 15M9 13q-5-1-5 4 0 2-2 4 8 .3 9-6ZM13 8l3 3',
+  grid: 'M3 3h18v18H3ZM12 3v18M3 12h18M3 3l18 18M21 3 3 21',
+  eye: 'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  hidden: 'M2 2l20 20M10 5q6-1 12 7l-3 4M6 7l-4 5q6 9 14 6m-7-8a3.5 3.5 0 0 0 5 5',
+  stamp: 'M4 17v-2a2 2 0 0 1 2-2h3q1.5-2 0-5a3.4 3.4 0 1 1 6 0q-1.5 3 0 5h3a2 2 0 0 1 2 2v2ZM4 21h16',
+  undo: 'M8 5 3 10l5 5M3 10h11q7 0 7 8',
+  redo: 'M16 5l5 5-5 5m5-5H10q-7 0-7 8',
+  clear: 'M4 10a8.3 8.3 0 1 1 1.3 7M4 4v6h6',
+  save: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  close: 'M5 5l14 14M19 5 5 19',
+  check: 'm4 12 5 5L20 6'
+}
+
+export function icon(name: string) {
+  const fill = name === 'play' || name === 'stop' ? 'currentColor' : 'none'
+  return `<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
+    stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${fill}">
+    <path d="${icons[name]}" /></svg>`
+}
+
+export function setIcon(id: string, name: string) {
+  el(id).querySelector('i')!.innerHTML = icon(name)
+}
+
+export function pressed(id: string, value: boolean) {
+  el(id).setAttribute('aria-pressed', String(value))
+}
+
+export function setPlaying(id: string, playing: boolean) {
+  setIcon(id, playing ? 'stop' : 'play')
+  const label = playing ? t('Stop', '停止') : id === 'watch' ? t('Watch', '演示') : t('Replay', '回放')
+  el(id).querySelector('span')!.textContent = label
+  if (id === 'watch') {
+    el(id).title = playing ? t('Stop stroke order', '停止笔顺演示') : t('Watch stroke order', '演示笔顺')
+    el(id).setAttribute('aria-label', el(id).title)
+  }
+}
+
+document.querySelectorAll<HTMLElement>('i[data-icon]').forEach(i => {
+  i.innerHTML = icon(i.dataset.icon!)
+})

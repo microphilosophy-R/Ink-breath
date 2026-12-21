@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1080" android:viewportHeight="1080">
+    <!-- The five strokes of 永 on the desk's 640-unit sheet. -->
+    <group android:translateX="220" android:translateY="220">
+        <path android:fillColor="#211F1A"
+            android:pathData="M239,54 C295,57 363,73 364,116 Q367,147 348,149 C334,149 315,131 278,138 L310,124 Q287,82 239,54 Z" />
+        <path android:fillColor="#211F1A"
+            android:pathData="M153,215 C173,226 247,207 300,184 C321,174 321,169 341,178 Q373,195 386,216 C392,226 373,231 369,258 C353,346 378,466 368,519 Q362,555 328,574 Q309,584 299,561 C289,536 257,510 216,483 Q255,493 289,497 C307,499 306,480 306,450 L305,256 Q307,226 295,228 C254,237 217,255 200,256 Q169,258 153,215 Z" />
+        <path android:fillColor="#211F1A"
+            android:pathData="M66,319 C100,340 181,300 209,280 Q224,269 247,287 C278,311 281,321 263,332 C235,351 197,457 53,507 C121,460 180,376 189,338 Q159,347 130,363 Q101,380 66,319 Z" />
+        <path android:fillColor="#211F1A"
+            android:pathData="M465,169 Q511,191 520,226 C525,242 509,239 480,258 C441,286 399,303 344,317 Q474,215 465,169 Z" />
+        <path android:fillColor="#211F1A"
+            android:pathData="M342,248 C425,364 491,422 596,464 C571,473 518,489 480,485 C452,482 378,363 342,248 Z" />
+        <!-- Cut the 墨 seal out of the pigment so it remains legible when themed. -->
+        <path android:fillColor="#B33721" android:fillType="evenOdd"
+            android:pathData="M101,91 Q100,83 110,83 L185,79 Q196,80 194,91 L197,170 Q197,180 189,181 L114,185 Q104,184 105,173 Z
+                M115,94 L180,91 L181,117 L153,118 L154,125 L184,123 L185,131 L115,134 L114,127 L144,125 L144,119 L116,120 Z
+                M125,101 L143,100 L143,111 L125,112 Z M152,100 L171,99 L171,109 L153,110 Z
+                M120,139 L128,139 L126,148 L117,149 Z M136,139 L144,138 L145,147 L137,148 Z
+                M155,138 L163,137 L165,146 L157,147 Z M173,137 L180,136 L185,145 L176,145 Z
+                M124,154 L177,152 L178,158 L156,159 L156,166 L186,164 L187,171 L117,175 L117,168 L146,166 L146,159 L124,161 Z" />
+    </group>
+</vector>
