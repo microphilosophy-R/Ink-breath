@@ -53,9 +53,21 @@ Natural offers three choices under **Stroke ends**.
 
 Dots and dabs shorter than six sheet units keep their contact. A taper stays within the recorded path. The brush spreads the extra width from a planted stop across the last part of the stroke to reduce blotting.
 
+### Three styles
+
+In **Free write**, choose **Style** and draw a long horizontal at a steady speed. Repeat with the other two styles. For the clearest difference, use **Auto** ends and 100% **Calligraphic assistance**.
+
+![Three horizontal strokes on the Free write sheet. Regular has a firm stop, Clerical flares upward and Running narrows to a fine point.](live-styles.png)
+
+From top to bottom, the desk replayed the same timed movement with **Regular · 楷书**, **Clerical · 隶书** and **Running · 行书**. Each stroke started with a full brush.
+
+Choosing a style switches to Natural. The three styles share one assistance setting, initially 100%. **Default** keeps a separate level, initially 50%. Switching to Physical returns the style selector to Default. Earlier strokes keep their settings.
+
+In **Practice**, the guide and **Watch** use the selected style for all six characters. On 山, 人 and 水, writing near a guided stroke also lets the brush borrow its pressure pattern. If you leave the guide, the brush follows your gesture. The guide stays visible at 0% assistance whenever the guide toggle is on.
+
 ### Calligraphic assistance · 永字八法
 
-Open **Brush lab → Natural assistance**. Pick a gesture from the 永 menu, or draw on either sheet. Compare the unassisted stroke on the left with the same movement, ink supply, brush settings and bristle seed on the right. The slider starts at 50% and also sets the level for future Natural strokes on the desk. Earlier marks retain their recorded settings.
+Open **Brush lab → Natural assistance**. Pick a gesture from the 永 menu, or draw on either sheet. Compare the unassisted stroke on the left with the same movement, ink supply, brush settings and bristle seed on the right. The slider also sets the level for future Natural strokes on the desk.
 
 | Gesture in 永 | Methods | Look for |
 | --- | --- | --- |
@@ -65,9 +77,9 @@ Open **Brush lab → Natural assistance**. Pick a gesture from the 永 menu, or 
 | 4 | 啄 · Short sweep | An early swell followed by a quicker taper |
 | 5 | 磔 · Right fall | A lower edge that expands toward the foot and gathers into a point |
 
-The five examples use the lesson coordinates at constant travel speed. Both sheets magnify small examples equally. **Watch** still uses the original authored widths. **Last stroke** restores your gesture and uses the current assistance level for comparison.
+The five examples use the lesson coordinates at constant travel speed. Both sheets magnify small examples equally. **Last stroke** restores your gesture and uses the current style and assistance level for comparison.
 
-The recognizer looks for sustained turns, then compares segment directions, lengths and proportions. In 永 practice, nearby lesson endpoints help distinguish a folded dot and a short sweep. A partial route may change interpretation as you continue writing. Ambiguous movements can be misclassified. Taps and routes without a match keep their original edges.
+The recognizer looks for sustained turns, then compares segment directions, lengths and proportions. In 永 practice, nearby lesson endpoints help distinguish a folded dot and a short sweep. A partial route may change interpretation as you continue writing. Ambiguous movements can be misclassified. Taps keep their original edges. When a route has no match, the named styles still adjust the width and shape of the brush contact.
 
 At 100%, each recognized segment has a characteristic width and a small offset for the ink footprint. The brush still follows the original path and retains some speed variation. A quick vertical lift can keep a fine tip. Pointed and Flat take precedence at the endpoints. Assistance leaves ink consumption and the Physical brush unchanged.
 
@@ -110,13 +122,15 @@ A drag captures the primary pointer. The desk records coalesced movement samples
 
 Natural smooths speed over 28 ms and limits stationary ink uptake to half a second. The positional filter limits lag to 2.2 units. The engine rounds turns by averaging positions along the path. Natural clips the bristles to a footprint that rounds as the slider moves toward Smooth.
 
-The renderer caches the settled part of the stroke and redraws its tip as the pointer moves or rests. With assistance on, Natural revises the entire preview because a late turn can change how earlier segments are shaped. On release, a full render replaces the preview.
+While writing, Natural fills the swept outline of wet ink in one pass and draws individual hairs for dry ink. It caches the settled part of an unrecognized stroke and redraws the tip. When it recognizes a route, it revises the entire preview so a late turn can reshape earlier segments.
+
+On release, the desk shows the complete gesture immediately. A local worker renders the detailed bristles while you start the next stroke. Saving finishes pending work first. Browsers without worker or OffscreenCanvas support render the same brush on the main thread.
 
 ## Scope
 
 Physical projects the computed 3D brush onto a 2D canvas. The grip is preset. The solver infers pressure from the slider and movement. The desk ignores hardware pen pressure and tilt and provides no haptic feedback. Ink transfer is approximate. Water cloth fades the whole sheet on a timer.
 
-**Watch** uses the original 2D lesson paths and authored widths for every brush selection. The moving brush stays on a separate layer. The PNG contains only your marks and seals.
+**Watch** uses the original 2D lesson paths and authored widths for Default and the selected script’s teaching paths for the three styles. The moving brush stays on a separate layer. The PNG contains only your marks and seals.
 
 ## Further reading
 

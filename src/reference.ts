@@ -1,14 +1,18 @@
-import { SIDE } from './brush.ts'
+import { SIDE, type Script, type Sample } from './brush.ts'
 import { liftBrush, placeBrush } from './follower.ts'
 import { clear, context, layer, paint } from './ink.ts'
 import { t } from './language.ts'
 import { lessons, score } from './lessons.ts'
+import { extraGuide } from './extraGuides.ts'
+import { matchStudyRole, study, studyCharacter, type Character } from './studies.ts'
 import type { BrushSound } from './sound.ts'
 import { el, setPlaying } from './ui.ts'
 
 const ref = context(el<HTMLCanvasElement>('reference'))
 const complete = layer()
 let sequence = lessons[0].strokes.map(score)
+let exercise: Character | undefined
+let seed = 130
 let animation = 0
 let contact: BrushSound | undefined
 
@@ -27,11 +31,19 @@ export function labelLesson(index: number) {
   setPlaying('watch', watching())
 }
 
-export function loadLesson(index: number) {
+export function lessonRole(samples: Sample[]) {
+  return exercise && matchStudyRole(exercise, sequence, samples)
+}
+
+export function loadLesson(index: number, script?: Script) {
   labelLesson(index)
-  sequence = lessons[index].strokes.map(score)
+  const lesson = lessons[index]
+  exercise = script && studyCharacter(lesson.glyph)
+  seed = exercise ? 3 : 130
+  const styled = script && (exercise ? study(exercise, script, true) : extraGuide(lesson.glyph, script))
+  sequence = styled ?? lesson.strokes.map(score)
   clear(complete)
-  sequence.forEach((stroke, i) => paint(complete, stroke, 130 + i))
+  sequence.forEach((stroke, i) => paint(complete, stroke, seed + i))
   restore()
 }
 
@@ -65,7 +77,7 @@ export function watch(done: () => void, sound: BrushSound) {
     el('hint').textContent = t(`Stroke ${index + 1} of ${sequence.length}`, `第 ${index + 1} 笔，共 ${sequence.length} 笔`)
     clear(ref)
     ref.drawImage(prev.canvas, 0, 0, SIDE, SIDE)
-    paint(ref, tips.slice(0, count), 130 + index)
+    paint(ref, tips.slice(0, count), seed + index)
     const tip = tips[count - 1]
     if (elapsed <= duration) {
       placeBrush(ref.canvas, tip, tip.r)

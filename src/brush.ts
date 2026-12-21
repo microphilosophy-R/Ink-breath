@@ -1,5 +1,6 @@
 import { physicalTrace } from './physical.ts'
 import { assist, recognize } from './calligraphy.ts'
+import { applyScript } from './styleBrush.ts'
 import { clamp, defaultSmoothness, defaultSpeedMix, lerp, SIDE, type Sample, type Stroke, type Tip } from './model.ts'
 
 export * from './model.ts'
@@ -112,7 +113,11 @@ export function simulate(stroke: Stroke, lifted = true): Tip[] {
   const smoothness = clamp(stroke.smoothness ?? defaultSmoothness)
   shapeEnds(path, stroke, smoothness)
   const tips = roundTurns(path, smoothness * Math.min(48, stroke.size * .85))
-  if (stroke.assistance) assist(tips, stroke, recognize(path, stroke))
+  if (stroke.assistance) {
+    const parts = stroke.script && stroke.studyRole ? [] : recognize(path, stroke)
+    if (stroke.script) applyScript(tips, stroke, stroke.script, parts)
+    else assist(tips, stroke, parts)
+  }
   return tips
 }
 

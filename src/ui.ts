@@ -5,6 +5,7 @@ export function el<T extends HTMLElement = HTMLButtonElement>(id: string) {
 }
 
 const icons: Record<string, string> = {
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   wave: 'M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4',
   mute: 'M3 10v4m4-8v11m5-6v10m0-18v3m5 1v4m4-1v4M2 2l20 20',
   expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',

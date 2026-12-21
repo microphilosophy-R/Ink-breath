@@ -12,14 +12,14 @@ export function randomSource(seed: number) {
   }
 }
 
-export function layer(pixels = SIDE * 2) {
+export function layer(pixels = SIDE * 2, options?: CanvasRenderingContext2DSettings) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = pixels
-  return context(canvas)
+  return context(canvas, options)
 }
 
-export function context(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext('2d')!
+export function context(canvas: HTMLCanvasElement, options?: CanvasRenderingContext2DSettings) {
+  const ctx = canvas.getContext('2d', options)!
   const scale = canvas.width / SIDE
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   return ctx
@@ -132,23 +132,40 @@ function sweep(points: Tip[], smoothness: number) {
   return path
 }
 
+function dryness(p: Tip) {
+  return clamp((1 - p.ink) * 0.98 + clamp(p.speed / 2) * 0.32)
+}
+
 // The wet belly covers the paper, then individual filaments can skip it
 // (飞白). Every pass adds pigment, including where a dry stroke crosses wet ink.
-export function paint(ctx: CanvasRenderingContext2D, tips: Tip[], seed: number, preview = false) {
+export function paint(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  tips: Tip[], seed: number, preview = false) {
   if (!tips.length) return
   if (tips[0].offsetX !== undefined) {
     tips = tips.map(p => ({ ...p, x: p.x + p.offsetX!, y: p.y + p.offsetY! }))
   }
   ctx.save()
   const smoothness = tips[0].smoothness
-  if (smoothness !== undefined) ctx.clip(sweep(outlineKnots(tips), smoothness))
+  if (smoothness !== undefined) {
+    const footprint = sweep(outlineKnots(tips), smoothness)
+    // Wet contacts overlap densely. During motion fill their swept outline
+    // once instead of clipping every hair and dab to the same complex path.
+    // Keep separated bristles for dry ink, and for every finished stroke.
+    if (preview && tips.every(p => dryness(p) < 0.55)) {
+      ctx.fillStyle = '#171712'
+      ctx.fill(footprint)
+      ctx.restore()
+      return
+    }
+    ctx.clip(footprint)
+  }
   const random = randomSource(seed)
   const frames = tips.map((p, i) => {
     const prev = tips[Math.max(0, i - 4)]
     const dx = p.x - prev.x, dy = p.y - prev.y
     const dist = Math.hypot(dx, dy) + 2
-    const dry = clamp((1 - p.ink) * 0.98 + clamp(p.speed / 2) * 0.32)
-    return { ...p, dry, dx: dx / dist, dy: dy / dist }
+    const dry = dryness(p)
+    return { ...p, dry, skip: dry ** 1.6 * 0.94, dx: dx / dist, dy: dy / dist }
   })
 
   ctx.fillStyle = '#191914'
@@ -182,7 +199,7 @@ export function paint(ctx: CanvasRenderingContext2D, tips: Tip[], seed: number, 
     for (const p of frames) {
       const wave = Math.sin(p.distance * 0.052 + hair.phase)
       const slip = wave * 0.14 + Math.sin(p.distance * 0.18 + hair.phase) * 0.07
-      if (hair.strength + slip < p.dry ** 1.6 * 0.94 + (fringe ? 0.11 : -0.045)) {
+      if (hair.strength + slip < p.skip + (fringe ? 0.11 : -0.045)) {
         touching = false
         continue
       }
@@ -225,12 +242,18 @@ export function livePreview(ctx: CanvasRenderingContext2D) {
       const tips = simulate(dwell ? { ...stroke, samples: [...stroke.samples, dwell] } : stroke)
       const tip = tips.at(-1)!
       const fixed = tip.distance - stroke.size - 5
-      // A late turn can change the interpretation of an earlier segment.
-      const revisable = stroke.model === 'Natural' && stroke.assistance
+      // Recognition can start or stop at a late turn. Only a recognized
+      // route has offsets (including zero) and can reshape earlier contacts.
+      const revisable = tips[0].offsetX !== undefined
+      if (revisable && body && anchor) {
+        clear(body)
+        anchor = 0
+      }
       if (!revisable && fixed > tips[anchor].distance + 32) {
         let end = anchor
         while (tips[end + 1]?.distance < fixed) end++
-        body ??= layer(ctx.canvas.width)
+        // This bitmap is read back into the preview every frame.
+        body ??= layer(ctx.canvas.width, { willReadFrequently: true })
         paint(body, tips.slice(anchor, end + 1), stroke.seed, true)
         anchor = end
       }
@@ -313,5 +336,9 @@ export function drawMark(ctx: CanvasRenderingContext2D, mark: Mark) {
       ctx.drawImage(cached.tile, cached.left, cached.top)
       ctx.restore()
     } else paintFrames(ctx, physicalRecord(mark))
-  } else paint(ctx, simulate(mark), mark.seed)
+  } else {
+    const tips = simulate(mark)
+    paint(ctx, tips, mark.seed)
+    return tips.at(-1)?.ink
+  }
 }

@@ -6,7 +6,7 @@ export const techniques = {
   策: 'Rise', 掠: 'Long sweep', 啄: 'Short sweep', 磔: 'Right fall'
 }
 type Method = keyof typeof techniques
-type Part = { method: Method, start: number, end: number }
+export type Part = { method: Method, start: number, end: number }
 
 // Inspect a brush-sized stretch on either side of each point. A turn must
 // survive this window, so closely spaced events and small tremors do not

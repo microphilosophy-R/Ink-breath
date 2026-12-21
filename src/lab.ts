@@ -1,4 +1,4 @@
-import { defaultSpeedMix, lerp, models, naturalRoute, SIDE, simulate, type Model, type Sample, type Stroke } from './brush.ts'
+import { defaultSpeedMix, lerp, models, naturalRoute, SIDE, simulate, type Model, type Sample, type Script, type Stroke } from './brush.ts'
 import { techniques } from './calligraphy.ts'
 import { liftBrush, placeBrush, placePhysical } from './follower.ts'
 import { context, clear, layer, paint, livePreview, liveTip } from './ink.ts'
@@ -39,7 +39,8 @@ function playbackSamples(samples: Sample[], interval: number) {
   })
 }
 
-export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Model) => void, sound: BrushSound) {
+export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Model) => void, sound: BrushSound,
+  selectedScript: () => Script | undefined) {
   let last: Stroke | undefined
   let current = example
   let rendered: Stroke | undefined
@@ -77,7 +78,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
       else ctx.drawImage(source.canvas, 0, 0)
     }
     function trialStroke(stroke: Stroke) {
-      return { ...stroke, model, assistance: baseline ? 0 : strength() }
+      return { ...stroke, model, script: selectedScript(), assistance: baseline ? 0 : strength() }
     }
     return { ctx, button, model, card, live: livePreview(ctx), still, restore, trialStroke, baseline }
   })
@@ -91,9 +92,13 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
     const ends = stroke.tipStyle === 'Pointed' ? t('Both ends taper to points.', '起收笔均为尖锋。')
       : stroke.tipStyle === 'Flat' ? t('Both ends stay broad.', '起收笔均保持原宽。')
       : t('Pause for a broad stop.', '收笔时稍顿，笔画更厚实。')
-    const route = paired ? naturalRoute(stroke).map(m => `${m} ${t(techniques[m], strokes[m])}`).join(' → ') : ''
-    card.querySelector('span')!.textContent = brushName('Natural') + (paired ? ` · ${slider.value}%` : '')
-    card.querySelector('p')!.textContent = paired ? route || t('No clear route. Original edges retained.', '未识别出笔法，保留原笔迹。')
+    const route = stroke.studyRole && selectedScript() ? t('Guided stroke', '范字笔画')
+      : paired ? naturalRoute(stroke).map(m => `${m} ${t(techniques[m], strokes[m])}`).join(' → ') : ''
+    const label = selectedScript() ? el<HTMLSelectElement>('script-style').selectedOptions[0].text : brushName('Natural')
+    card.querySelector('span')!.textContent = label + (paired ? ` · ${slider.value}%` : '')
+    const fallback = selectedScript() && strength() ? t('Free gesture · Follow your own rhythm.', '自由笔画，随手势提按。')
+      : t('No clear route. Original edges retained.', '未识别出笔法，保留原笔迹。')
+    card.querySelector('p')!.textContent = paired ? route || fallback
       : t(`${mix}% speed response · ${slider.value}% assistance. ${ends}`, `速度响应 ${mix}% · 辅助 ${slider.value}%。${ends}`)
   }
 

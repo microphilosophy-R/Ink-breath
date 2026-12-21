@@ -36,7 +36,7 @@ for (const dir of [classes, dex, generated]) mkdirSync(dir)
 
 run(tool('aapt2'), 'compile', '--dir', join(src, 'res'), '-o', resources)
 run(tool('aapt2'), 'link', '-o', unsigned, '--manifest', join(src, 'AndroidManifest.xml'),
-  '-I', platform, '--java', generated, '--version-code', '2', '--version-name', version,
+  '-I', platform, '--java', generated, '--version-code', '3', '--version-name', version,
   resources)
 const sources = dir => readdirSync(dir, { recursive: true })
   .filter(file => file.endsWith('.java')).map(file => join(dir, file))
@@ -48,12 +48,18 @@ run(java('java'), '-cp', join(tools, 'lib/d8.jar'), 'com.android.tools.r8.D8',
   '--release', '--min-api', '29', '--lib', platform, '--output', dex, jar)
 // Windows aapt2 -A can leave literal backslashes in nested asset entries.
 // jar normalizes separators so Android's AssetManager can always find them.
-cpSync('dist', join(build, 'assets'), { recursive: true })
+// The web-only wiki is an embedded page. Android blocks all frames.
+const webOnly = join('docs', 'wiki', 'index.html')
+cpSync('dist', join(build, 'assets'), {
+  recursive: true, filter: source => relative('dist', source) !== webOnly
+})
 run(java('jar'), 'uf', unsigned, '-C', dex, 'classes.dex', '-C', build, 'assets')
 const entries = execFileSync(java('jar'), ['tf', unsigned], { encoding: 'utf8' }).split(/\r?\n/)
 for (const file of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (!file.isFile()) continue
-  const path = relative('dist', join(file.parentPath, file.name)).replaceAll('\\', '/')
+  const asset = relative('dist', join(file.parentPath, file.name))
+  if (asset === webOnly) continue
+  const path = asset.replaceAll('\\', '/')
   if (!entries.includes('assets/' + path)) throw Error('Missing Android asset: ' + path)
 }
 run(tool('zipalign'), '-f', '4', unsigned, aligned)

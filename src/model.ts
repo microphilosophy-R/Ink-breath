@@ -2,6 +2,9 @@
 export const SIDE = 640
 export const models = ['Natural', 'Physical'] as const
 export type Model = typeof models[number]
+export const scripts = ['regular', 'clerical', 'running'] as const
+export type Script = typeof scripts[number]
+export type StudyRole = 'stem' | 'base' | 'side' | 'sweep' | 'fall' | 'hook' | 'bend' | 'flick'
 export const tipStyles = ['Auto', 'Pointed', 'Flat'] as const
 export type TipStyle = typeof tipStyles[number]
 export type Sample = {
@@ -14,6 +17,8 @@ export type Stroke = {
   smoothness?: number
   speedMix?: number
   assistance?: number
+  script?: Script
+  studyRole?: StudyRole
   practicingYong?: boolean
   startPressure?: number
 }

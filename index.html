@@ -16,6 +16,7 @@
         <button id="practice" aria-pressed="true" data-zh="临帖">Practice</button>
         <button id="free" aria-pressed="false" data-zh="自由书写">Free write</button>
         <button id="lab" aria-pressed="false" data-zh="试笔">Brush lab</button>
+        <button id="wiki-open" aria-haspopup="dialog" aria-controls="wiki-dialog" data-zh="书法图鉴" hidden><i data-icon="book"></i>Wiki</button>
       </nav>
       <div class="utilities">
         <button id="sound" aria-pressed="true" aria-label="Brush sound" data-zh-label="书写音效"><i data-icon="wave"></i><span>Sound on</span></button>
@@ -42,6 +43,22 @@
           <div class="eyebrow" data-zh="随心练习">Open practice</div>
           <h1 data-zh="自由书写">Free write</h1>
           <p id="free-tip">Slow down for a broad line.<br />Speed up for a fine tip.</p>
+        </div>
+        <div id="script-picker">
+          <div class="style-label">
+            <label for="script-style" data-zh="书体">Style</label>
+            <span id="style-level" hidden></span>
+          </div>
+          <div class="style-choice">
+            <canvas id="style-mark" width="160" height="80" aria-hidden="true"></canvas>
+            <select id="script-style">
+              <option value="" data-zh="默认">Default</option>
+              <option value="regular" data-zh="楷书">Regular · 楷书</option>
+              <option value="clerical" data-zh="隶书">Clerical · 隶书</option>
+              <option value="running" data-zh="行书">Running · 行书</option>
+            </select>
+            <i data-icon="down"></i>
+          </div>
         </div>
       </section>
 
@@ -113,7 +130,7 @@
                 <output id="assistance-value" for="assistance">50%</output>
               </div>
               <input id="assistance" type="range" min="0" max="100" value="50" aria-describedby="assistance-ends" />
-              <div id="assistance-ends" class="landmarks"><span data-zh="关闭">Off</span><span lang="zh-CN">永字八法</span><span data-zh="最强">Full</span></div>
+              <div id="assistance-ends" class="landmarks"><span data-zh="关闭">Off</span><span id="assistance-style" lang="zh-CN">永字八法</span><span data-zh="最强">Full</span></div>
             </div>
             <div id="pressure-options" hidden>
               <div class="setting-heading">
@@ -184,10 +201,22 @@
 
     <span id="brush-follower" aria-hidden="true" hidden></span>
     <div id="export-status" role="status" hidden></div>
+    <dialog id="wiki-dialog" aria-labelledby="wiki-title">
+      <div class="wiki-bar">
+        <button id="wiki-close" data-zh="返回书桌" autofocus><i data-icon="left"></i>Back to desk</button>
+        <span id="wiki-title" data-zh="书法图鉴">Calligraphy wiki</span>
+        <button id="wiki-practice" data-zh="临写" disabled>Practice <span lang="zh-CN"></span><em></em><i data-icon="right"></i></button>
+      </div>
+      <div id="wiki-status" role="status">
+        <p data-zh="正在打开图鉴…">Opening the wiki…</p>
+        <button id="wiki-retry" data-zh="图鉴加载失败，点击重试" hidden>Couldn’t load the wiki. Try again</button>
+      </div>
+    </dialog>
     <dialog id="instructions">
       <button id="close" aria-label="Close" data-zh-label="关闭"><i data-icon="close"></i></button>
       <div class="eyebrow" data-zh="墨韵">Ink &amp; Breath</div>
       <h2 data-zh="练习指南">At the desk</h2>
+      <p data-zh="选择楷书、隶书或行书，切换范字和自然笔的提按。笔法辅助可调节新笔画的力度，已有笔迹保持不变。选择「默认」可恢复原来的笔法。">Choose a style to change the guide and the Natural brush. Adjust Calligraphic assistance to control how strongly it shapes new strokes. Choose Default to return to the original brushwork.</p>
       <p data-zh="先看笔顺演示，再沿着范字描写。落笔时，范字会变淡。选择「自由书写」即可在白纸上挥毫。">Watch the strokes, then draw over the character. The guide softens as you write. Choose Free write for an empty sheet.</p>
       <h3 data-zh="运笔轻重">Press and lift <span lang="zh-CN">按 · 提</span></h3>
       <p data-zh="用手指、触控笔或鼠标书写。慢写笔画粗，快写笔画细。">Drag with a mouse, finger or pen. Slow down for a broad stroke and speed up for a fine line.</p>

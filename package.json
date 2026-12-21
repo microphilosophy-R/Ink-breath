@@ -1,6 +1,6 @@
 {
   "name": "ink-and-breath",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A quiet calligraphy desk and a reproducible brush experiment for mouse, touch and pen.",
   "private": true,
   "type": "module",
@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "compare": "node scripts/compare.mjs",
-    "build": "npm run typecheck && vite build",
+    "wiki": "npm run typecheck && node scripts/wiki.mjs",
+    "build": "npm run typecheck && vite build && node scripts/wiki.mjs --web",
     "preview": "vite preview",
     "standalone": "npm run build && node scripts/standalone.mjs",
     "apk": "npm run build && node scripts/apk.mjs"

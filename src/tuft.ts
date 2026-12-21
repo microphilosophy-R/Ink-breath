@@ -5,10 +5,9 @@ type Context = CanvasRenderingContext2D
 
 // Filaments stay on the same side of their bundle when the hand reverses.
 // Use a stable cross section around each 3D chain, never the travel tangent.
-function strand(ctx: Context, chain: Vec3[], dx: number, dy: number, from = 0, to = chain.length - 1) {
+function addStrand(ctx: Context, chain: Vec3[], dx: number, dy: number, from: number, to: number) {
   const last = chain.length - 1
   let x = 0, y = 0
-  ctx.beginPath()
   for (let i = from; i <= to; i++) {
     const u = i / last
     const spread = (1 - u) * (1 + 3.2 * u)
@@ -19,6 +18,11 @@ function strand(ctx: Context, chain: Vec3[], dx: number, dy: number, from = 0, t
     y = nextY
   }
   ctx.lineTo(x, y)
+}
+
+function strand(ctx: Context, chain: Vec3[], dx: number, dy: number, from = 0, to = chain.length - 1) {
+  ctx.beginPath()
+  addStrand(ctx, chain, dx, dy, from, to)
   ctx.stroke()
 }
 
@@ -75,11 +79,18 @@ export function drawTuft(ctx: Context, pose: BrushPose, diameter: number, scale:
     ctx.lineWidth = diameter * (0.13 + pressure * 0.055)
     strand(ctx, chain, 0, 0, from, to)
     const radius = diameter * (0.063 + pressure * 0.052)
+    // Only the solid strands share a pass. The translucent highlights
+    // below still accumulate independently where they overlap.
+    ctx.beginPath()
     for (let i = 0; i < 7; i++) {
       const phase = id * 1.71 + i * 2.4
       const spread = radius * (0.38 + 0.13 * i)
-      ctx.lineWidth = diameter * (i < 5 ? 0.079 : 0.039)
-      strand(ctx, chain, Math.cos(phase) * spread, Math.sin(phase) * spread, from, to)
+      addStrand(ctx, chain, Math.cos(phase) * spread, Math.sin(phase) * spread, from, to)
+      if (i === 4 || i === 6) {
+        ctx.lineWidth = diameter * (i === 4 ? 0.079 : 0.039)
+        ctx.stroke()
+        ctx.beginPath()
+      }
     }
     ctx.lineWidth = 0.42
     ctx.strokeStyle = '#250f053b'

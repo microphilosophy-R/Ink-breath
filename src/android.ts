@@ -1,6 +1,6 @@
 import { t } from './language.ts'
 
-const android = location.origin === 'https://appassets.androidplatform.net'
+export const android = location.origin === 'https://appassets.androidplatform.net'
 let port: MessagePort | undefined
 let saving = false
 

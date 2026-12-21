@@ -8,27 +8,56 @@ function setup(t) {
   const env = { window: win, document: doc, requestAnimationFrame: () => 1, cancelAnimationFrame() {} }
   for (const [name, value] of Object.entries(env)) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, name)
-    Object.defineProperty(globalThis, name, { value, configurable: true })
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
     t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name])
   }
   t.after(() => win.dispatchEvent(new Event('blur')))
 
   const captures = [], marks = [], hover = []
-  function surface(start = () => true) {
+  function surface(start = () => true, preview = () => {}) {
     const paper = Object.assign(new EventTarget(), {
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 640 }),
       setPointerCapture: id => captures.push(id)
     })
     listen(paper, {
-      start, preview() {},
+      start, preview,
       finish: points => marks.push(points), hover: e => hover.push(e.pointerType)
     })
-    return (type, x, extra = {}) => paper.dispatchEvent(Object.assign(new Event(type), {
-      pointerType: 'mouse', isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: 200, ...extra
-    }))
+    return (type, x, extra = {}) => {
+      const event = Object.assign(new Event(type), {
+        pointerType: 'mouse', isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: 200, ...extra
+      })
+      paper.dispatchEvent(event)
+      return event.timeStamp
+    }
   }
   return { surface, win, doc, captures, marks, hover }
 }
+
+test('a faster display skips duplicate frames but still previews dwell and every new sample', t => {
+  const { surface, marks } = setup(t)
+  let next
+  globalThis.requestAnimationFrame = callback => { next = callback; return 1 }
+  globalThis.cancelAnimationFrame = () => { next = undefined }
+  const calls = []
+  const send = surface(undefined, (points, dwell) => calls.push([points.length, dwell?.t]))
+  send('pointerdown', 30)
+  const start = send('pointermove', 40)
+  next(start + 5)
+  next(start + 13)
+  next(start + 37)
+  next(start + 40)
+  const moved = send('pointermove', 45)
+  next(moved + 5)
+  send('pointerup', 50)
+  assert.deepEqual(calls, [[2, undefined], [2, start + 40], [3, undefined]])
+  assert.equal(next, undefined)
+  assert.equal(marks[0].length, 4)
+  const again = send('pointerdown', 45)
+  next(again + 5)
+  assert.deepEqual(calls.at(-1), [1, undefined])
+  send('pointerup', 45)
+})
 
 test('hover and keyboard shortcuts never start or change a stroke', t => {
   const { surface, win, marks, captures } = setup(t)

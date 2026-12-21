@@ -77,6 +77,8 @@ nav, .utilities { display: flex; align-items: center }
 nav { gap: clamp(24px, 3.1vw, 55px) }
 nav button { height: 42px; color: #65635b; position: relative; font-weight: 500 }
 nav button[aria-pressed=true] { color: var(--red) }
+#wiki-open { gap: 6px }
+#wiki-open svg { width: 18px; height: 18px }
 nav button[aria-pressed=true]::after {
   content: '';
   position: absolute;
@@ -132,6 +134,36 @@ h1, h2 { font: 400 clamp(40px, 3.6vw, 67px)/1.14 var(--serif); margin: 19px 0 10
 #watch { margin-left: 10px; color: var(--red); font-size: 14px; font-weight: 500; gap: 6px; height: 36px }
 #watch svg, .lab-actions svg { width: 16px; height: 16px }
 #free-info p { color: var(--soft); margin: 14px 0; line-height: 1.8 }
+#script-picker { width: 194px; font-size: 14px }
+.details #script-picker { margin-top: clamp(16px, 3.2vh, 32px) }
+.style-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--soft);
+}
+#style-level { font-variant-numeric: tabular-nums; color: var(--red) }
+.style-choice { position: relative; flex: 1 }
+.style-choice canvas, .style-choice i { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
+.style-choice canvas { width: 42px; height: 21px; left: 8px }
+.style-choice i { right: 10px; color: var(--soft) }
+.style-choice svg { width: 16px }
+#script-style {
+  appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 27px 0 55px;
+  background: #fcfbf5c9;
+  color: var(--ink);
+  font: inherit;
+  border: 1px solid #544c374a;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#script-style:hover { border-color: var(--red) }
 .paper {
   background-color: #fffdf5;
   position: relative;
@@ -311,6 +343,47 @@ input { width: 100%; accent-color: var(--red); margin: 0 0 20px; cursor: pointer
 #options p { font-size: 13px; margin: 10px 0 0; color: var(--soft) }
 dialog { padding: clamp(24px, 4vw, 38px); padding-right: 56px; width: min(460px, 92vw); max-height: 92dvh; overflow: auto; overscroll-behavior: contain; color: inherit }
 dialog::backdrop { background: #2620174a; backdrop-filter: blur(4px) }
+body:has(#wiki-dialog[open]) { overflow: hidden }
+#wiki-dialog {
+  width: min(1510px, 96vw);
+  height: 94dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #f7f4eb;
+}
+#wiki-dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) }
+.wiki-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 10px 4%;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+#wiki-title { font: 22px var(--serif) }
+.wiki-bar button { min-height: 40px; gap: 5px }
+#wiki-close { justify-self: start; margin-left: -6px }
+#wiki-practice {
+  justify-self: end;
+  border-radius: 30px;
+  padding: 0 9px 0 17px;
+  color: #fffdf7;
+  background: var(--red);
+}
+#wiki-practice:enabled:hover { background: #8c2d1b }
+#wiki-practice span { font: 22px KaiTi, serif }
+#wiki-practice em { font-style: normal; border-left: 1px solid #ffffff66; margin-left: 3px; padding-left: 9px }
+#wiki-frame, #wiki-status { grid-area: 2 / 1 }
+#wiki-frame { display: block; width: 100%; height: 100%; border: 0 }
+#wiki-status { place-self: center }
+#wiki-retry { color: var(--red) }
+@media (max-width: 760px), (max-height: 560px) {
+  #wiki-dialog { width: 100%; height: 100dvh; border: 0; border-radius: 0 }
+  .wiki-bar { grid-template-columns: 1fr auto; padding-block: 6px }
+  #wiki-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
 #close {
   position: sticky;
   top: 0;
@@ -351,11 +424,13 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 32px;
+  flex-wrap: wrap;
+  gap: 10px 22px;
   margin-top: 16px;
   font-size: 14px;
 }
 #natural-controls #assistance-options { width: min(300px, 85vw) }
+#natural-controls .style-label { position: absolute; clip-path: inset(50%) }
 #natural-controls input { display: block; margin: 0; height: 22px }
 #yong { background: #fffdf5; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; color: inherit }
 .paired #trials { width: min(100%, max(590px, 200dvh - 920px), 980px) }
@@ -393,7 +468,7 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   header { grid-template-columns: 1fr auto; grid-template-rows: 60px 44px; padding: 8px 5vw 0 }
   .brand { font-size: clamp(17px, 5.4vw, 22px); gap: 2vw }
   .brand img { width: clamp(22px, 7vw, 29px) }
-  nav { grid-row: 2; grid-column: 1 / -1; justify-self: center; gap: 32px; font-size: 14px }
+  nav { grid-row: 2; grid-column: 1 / -1; justify-self: center; gap: clamp(14px,5vw,32px); font-size: 14px }
   .utilities { gap: 0 }
   .utilities button { min-width: clamp(40px, 11.5vw, 46px); height: 44px }
   .utilities span { display: none }
@@ -401,6 +476,13 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   .details, #sheet, #hint, .tools, .toolbar { grid-column: 1 }
   .details, .tools { width: min(92vw, max(var(--side), 300px)); grid-row: 1 }
   .details { margin: 0 0 16px; min-height: 66px }
+  /* Keep the ink level above the selector and the paper still across modes. */
+  #lesson, #free-info { min-height: 76px }
+  .details #script-picker { display: flex; width: 100%; align-items: center; margin-top: 10px; gap: 12px }
+  .details .style-label { margin: 0; gap: 10px }
+  .details #script-style { min-height: 38px }
+  .details #style-level { font-size: 11px }
+  .tools { align-self: start }
   #lesson { display: grid; width: calc(100% - 62px); grid-template-columns: auto auto; align-items: center }
   #lesson .eyebrow, .brush-stand, #free-info .eyebrow, .tools small, #glyph { display: none }
   #title, #free-info h1 { font-size: clamp(23px, 7.4vw, 30px); margin: 0; line-height: 1.3 }
@@ -438,6 +520,8 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   #experiment h1 { font-size: 28px }
 }
 @media (max-width: 380px) {
+  nav { font-size: 13px; gap: 4vw }
+  #wiki-open i { display: none }
   .toolbar { width: 97vw; padding-inline: 4px }
   .toolbar .divider, #settings i:last-child { display: none }
   .toolbar > #settings { flex: 1 }
@@ -459,7 +543,7 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   #options #tip-info { margin-top: 4px }
 }
 @media (max-width: 900px) and (max-height: 775px) {
-  :root { --top: 91px; --side: min(92vw, max(230px, 100dvh - 273px)) }
+  :root { --top: 91px; --side: min(92vw, max(230px, 100dvh - 313px)) }
   header { grid-template-rows: 46px 39px; padding-top: 4px }
   #desk { padding: 5px 0 8px; grid-template-rows: auto var(--side) 33px auto }
   .details { margin-bottom: 5px }
@@ -485,6 +569,12 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   #desk { grid-template-columns: 1fr var(--side) 1fr; grid-template-rows: calc(var(--side) - 48px) 48px auto; padding: 4px 0 6px }
   #sheet { grid-column: 2; grid-row: 1 / 3 }
   .details { margin: 0; padding: 0; width: 100%; text-align: center; align-self: center }
+  #lesson, #free-info { min-height: 0 }
+  .details #script-picker { width: min(92%, 170px); margin: 5px auto 0; font-size: 13px }
+  .details .style-label { position: absolute; clip-path: inset(50%) }
+  .details #style-mark { width: 28px; height: 14px; left: 5px }
+  .details #script-style { min-height: 34px; padding-inline: 36px 20px }
+  .details .style-choice i { right: 4px }
   #lesson { display: block; width: 100% }
   #title, #free-info h1 { font-size: 26px }
   .reading, .lesson-controls { justify-content: center }
@@ -497,8 +587,11 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   #ink-level { font-size: 13px }
   .toolbar { grid-column: 1 / -1; margin-top: 8px; padding-block: 4px }
 }
-@media (max-width: 555px) and (orientation: landscape) {
+@media (max-width: 660px) and (orientation: landscape) {
   .brand { font-size: 0 }
+  nav { gap: 2vw; font-size: 13px }
+  #wiki-open i { display: none }
+  .utilities button { min-width: 36px }
 }
 @media (min-width: 550px) and (max-height: 555px) and (orientation: landscape) {
   #experiment {

@@ -14,6 +14,7 @@ export function writing() { return owner !== undefined }
 export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
   let samples: Sample[] = []
   let frame = 0
+  let previewed = 0
   let bounds: DOMRect
 
   function preview(now: number) {
@@ -22,7 +23,12 @@ export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
     const idle = now - last.t
     // The release event records actual elapsed time. Keep display ticks
     // out of the recording so playback is independent of refresh rate.
-    callbacks.preview(samples, idle > 38 ? { ...last, t: now } : undefined)
+    // A high-refresh display can present the same pointer sample twice.
+    // Keep the clock running for dwell without repainting identical input.
+    if (samples.length !== previewed || idle > 38) {
+      previewed = samples.length
+      callbacks.preview(samples, idle > 38 ? { ...last, t: now } : undefined)
+    }
     if (idle < 310) frame = requestAnimationFrame(preview)
   }
 
@@ -61,6 +67,7 @@ export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
     owner = e.pointerId
     canvas.setPointerCapture(owner)
     samples = [point]
+    previewed = 0
     frame = requestAnimationFrame(preview)
   })
 
