@@ -32,14 +32,15 @@ function createVoices(ctx: AudioContext) {
     return { filter, gain: volume(filter) }
   }
 
-  const brush = band(600, 1.2)
+  const brush = band(880, 0.85)
+  const contact = band(1250, 0.7)
   const pool = band(320, 3.2)
   const tone = ctx.createOscillator()
   tone.frequency.value = 180
   const toneGain = volume(tone)
   noise.start()
   tone.start()
-  return { ctx, output, brush, pool, tone, toneGain }
+  return { ctx, output, brush, contact, pool, tone, toneGain }
 }
 
 // Each input sample extends the envelope. A motionless pointer or stalled frame
@@ -72,12 +73,34 @@ export class BrushSound {
   unlock(): void {
     if (!this.on || typeof AudioContext === 'undefined') return
     try {
-      this.voices ??= createVoices(new AudioContext())
-      const { ctx } = this.voices
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+      if (!this.voices || this.voices.ctx.state === 'closed') {
+        this.voices = createVoices(new AudioContext({ latencyHint: 'interactive' }))
+      }
+      this.resume()
     } catch {
       // A browser that blocks audio should still allow writing.
     }
+  }
+
+  // Some touch browsers grant audio playback on release, after pointerdown.
+  // Retry an existing context only, so unrelated taps never start the engine.
+  resume(): void {
+    const ctx = this.voices?.ctx
+    if (this.on && ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
+      void ctx.resume().catch(() => {})
+    }
+  }
+
+  // A dot or short flick can finish before the first preview frame. Give
+  // the initial contact its own short rustle, independent of motion.
+  touch(wetness: number): void {
+    if (!this.on || !this.voices) return
+    const { ctx, contact } = this.voices
+    const now = ctx.currentTime
+    contact.filter.frequency.setTargetAtTime(1000 + (1 - wetness) * 850, now, 0.008)
+    contact.gain.cancelScheduledValues(now)
+    contact.gain.setTargetAtTime(0.64, now, 0.005)
+    contact.gain.setTargetAtTime(0, now + 0.018, 0.024)
   }
 
   stroke(speed: number, pressure: number, wetness: number): void {
@@ -85,11 +108,14 @@ export class BrushSound {
     if (speed < 0.008 || pressure < 0.02) return this.stop()
     const { ctx, brush } = this.voices
     const now = ctx.currentTime
-    const glide = Math.min(speed / 1.32, 1)
+    const glide = Math.sqrt(Math.min(speed / 1.32, 1))
     const dry = 1 - wetness
-    const frequency = 320 + glide * 1300 + dry * 920 - pressure * 140
-    const level = (0.012 + glide * 0.08) * (0.35 + pressure * 0.65) * (0.7 + dry * 0.45)
-    brush.filter.frequency.setTargetAtTime(frequency, now, 0.04)
+    const load = Math.min(pressure, 1)
+    // Keep even a wet, slow stroke in the range of small phone speakers.
+    // The filtered noise is already quiet. Bound the gain at full pressure.
+    const frequency = 780 + glide * 1270 + dry * 1000 - load * 180
+    const level = (0.44 + glide * 0.72) * (0.58 + load * 0.42) * (1 + dry * 0.16)
+    brush.filter.frequency.setTargetAtTime(frequency, now, 0.025)
     brush.filter.Q.setTargetAtTime(0.85 + dry * 0.9, now, 0.05)
     envelope(brush.gain, now, level)
   }

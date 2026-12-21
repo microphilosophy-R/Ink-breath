@@ -62,7 +62,7 @@ const settings = () => ({ model, tipStyle, size: size.valueAsNumber, smoothness:
   speedMix: speedMix.valueAsNumber / 100, startPressure: pressure.valueAsNumber / 100,
   assistance: assistance.valueAsNumber / 100 })
 const brush = () => ({ ...settings(), ink, seed: ++seed })
-const lab = makeLab(brush, selectModel)
+const lab = makeLab(brush, selectModel, sound)
 
 function guidance(style: TipStyle | 'Physical') {
   switch (style) {
@@ -284,6 +284,7 @@ function beginLift(samples: Sample[]) {
 }
 
 document.addEventListener('pointerdown', settleLift, true)
+document.addEventListener('pointerup', () => sound.resume(), true)
 document.addEventListener('click', e => {
   if ((e.target as Element).closest('button')) settleLift()
 }, true)
@@ -309,6 +310,7 @@ listen(canvas, {
       return false
     }
     active = { ...brush(), samples: [point], practicingYong: mode === 'practice' && lessons[lesson].glyph === '永' }
+    sound.touch(active.ink)
     if (model === 'Physical') {
       physical = new PhysicalBrush(active)
       painted = 0
@@ -394,7 +396,7 @@ el('watch').onclick = () => {
   if (writing()) return
   seal = false
   if (watching()) stopWatching()
-  else watch(update)
+  else watch(update, sound)
   update()
 }
 el('grid-toggle').onclick = () => {

@@ -202,6 +202,13 @@ export function paint(ctx: CanvasRenderingContext2D, tips: Tip[], seed: number, 
   ctx.restore()
 }
 
+// The audible contact and brush width follow the tuft just behind a fine point.
+export function liveTip(tips: Tip[], size: number) {
+  const tip = tips.at(-1)!
+  const contact = tips.findLast(p => p.distance <= tip.distance - size * 0.45)
+  return { ...tip, r: Math.max(tip.r, contact?.r ?? 0) }
+}
+
 // Cache the stable body of the stroke. Keep just the tail revisable so
 // someone holding still can see a point settle into a broad stop before
 // committing it. Simulated dwell samples never enter the recording.
@@ -242,9 +249,7 @@ export function livePreview(ctx: CanvasRenderingContext2D) {
         })
         paint(ctx, visible, stroke.seed, true)
       } else paint(ctx, tips.slice(anchor), stroke.seed, true)
-      // Sound follows the contact just behind the fine point.
-      const contact = tips.findLast(p => p.distance <= tip.distance - stroke.size * 0.45)
-      return { ...tip, r: Math.max(tip.r, contact?.r ?? 0) }
+      return liveTip(tips, stroke.size)
     }
   }
 }

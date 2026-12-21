@@ -1,12 +1,13 @@
 import { defaultSpeedMix, lerp, models, naturalRoute, SIDE, simulate, type Model, type Sample, type Stroke } from './brush.ts'
 import { techniques } from './calligraphy.ts'
 import { liftBrush, placeBrush, placePhysical } from './follower.ts'
-import { context, clear, layer, paint, livePreview } from './ink.ts'
+import { context, clear, layer, paint, livePreview, liveTip } from './ink.ts'
 import { listen, writing } from './input.ts'
 import { brushName, t } from './language.ts'
 import { example, lessons } from './lessons.ts'
 import { PhysicalBrush, physicalRecord } from './physical.ts'
 import { paintFrames } from './physicalInk.ts'
+import type { BrushSound } from './sound.ts'
 import { el, icon, pressed, setPlaying } from './ui.ts'
 
 const strokes = { 侧: '点', 勒: '横', 努: '竖', 趯: '钩', 策: '提', 掠: '长撇', 啄: '短撇', 磔: '捺' }
@@ -38,12 +39,14 @@ function playbackSamples(samples: Sample[], interval: number) {
   })
 }
 
-export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Model) => void) {
+export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Model) => void, sound: BrushSound) {
   let last: Stroke | undefined
   let current = example
   let rendered: Stroke | undefined
   let frame = 0
   let replaying = false
+  let selected: Model = 'Natural'
+  let sounding = false
   let contact: PhysicalBrush | undefined
   let deposited = 0
 
@@ -106,7 +109,19 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
     el('recording').disabled = false
   }
 
+  function startSound() {
+    sound.unlock()
+    sound.touch(current.ink)
+    sounding = true
+  }
+
+  function stopSound() {
+    if (sounding) sound.stop()
+    sounding = false
+  }
+
   function stop() {
+    stopSound()
     cancelAnimationFrame(frame)
     if (frame) liftBrush()
     frame = 0
@@ -152,6 +167,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
   }
 
   function finish(samples: Sample[], showBrush: boolean) {
+    stopSound()
     current.samples = samples
     remember(current)
     if (!contact) {
@@ -195,6 +211,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
         stop()
         trials.forEach(t => t.live.reset())
         current = { ...brush(), model, samples: [point] }
+        startSound()
         if (paired) {
           placeBrush(canvas, point, 0)
           return true
@@ -210,12 +227,18 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
         if (contact) {
           const pose = contact.advance(samples, dwell?.t)
           deposited = paintFrames(physical.ctx, contact.record, deposited)
-          if (model === 'Physical') placePhysical(canvas, pose)
+          if (model === 'Physical') {
+            placePhysical(canvas, pose)
+            sound.stroke(pose.speed, pose.pressure, pose.ink)
+          }
         }
         for (const t of others) {
           if (t.card.hidden) continue
           const tip = t.live.extend(t.trialStroke({ ...current, samples }), dwell)
-          if (t.ctx.canvas === canvas) placeBrush(canvas, tip, tip.r)
+          if (t.ctx.canvas === canvas) {
+            placeBrush(canvas, tip, tip.r)
+            sound.stroke(tip.speed, tip.r * 2 / current.size, tip.ink)
+          }
         }
       },
       finish: samples => finish(samples, model === 'Physical')
@@ -276,24 +299,39 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
     const duration = Math.max(1, record?.duration ?? current.samples.at(-1)!.t - current.samples[0].t)
     const playTime = Math.min(5000, Math.max(800, duration))
     const samples = playbackSamples(current.samples, 14 * duration / playTime)
+    // Both sheets replay together. Only the selected brush drives the sound.
+    const audible = !paired && selected === 'Physical' ? physical : natural
+    startSound()
     const start = performance.now()
     let next = 0, released = false
     function tick(now: number) {
       const elapsed = duration * Math.max(0, now - start) / playTime
       if (elapsed >= duration) return show(current)
-      if (record) next = paintFrames(physical.ctx, record, next, elapsed)
+      if (record) {
+        const previous = next
+        next = paintFrames(physical.ctx, record, next, elapsed)
+        if (audible === physical && next > previous && elapsed < record.releaseTime) {
+          const pose = record.frames[next - 1]
+          sound.stroke(pose.speed, pose.pressure, pose.ink)
+        }
+      }
       if (!record || elapsed < record.releaseTime) {
         const visible = samples.filter(s => s.t <= samples[0].t + elapsed)
         for (const t of others) {
           if (t.card.hidden) continue
           const trial = t.trialStroke({ ...current, samples: visible })
+          let tip
           if (paired) {
+            const tips = simulate(trial)
             clear(replaySheet)
-            paint(replaySheet, simulate(trial), trial.seed, true)
+            paint(replaySheet, tips, trial.seed, true)
             t.restore(replaySheet)
-          } else t.live.extend(trial)
+            tip = liveTip(tips, trial.size)
+          } else tip = t.live.extend(trial)
+          if (t === audible) sound.stroke(tip.speed, tip.r * 2 / trial.size, tip.ink)
         }
       } else if (!released) {
+        stopSound()
         others.forEach(t => t.restore())
         released = true
       }
@@ -315,6 +353,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
       trials.forEach(t => t.restore())
     },
     select(model: Model) {
+      selected = model
       for (const trial of trials) trial.button?.setAttribute('aria-pressed', String(model === trial.model))
     }
   }

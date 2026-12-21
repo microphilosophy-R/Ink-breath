@@ -54,6 +54,8 @@ public final class MainActivity extends Activity {
     settings.setAllowContentAccess(false);
     settings.setBlockNetworkLoads(true);
     settings.setDomStorageEnabled(true);
+    // The offline desk starts its sound on pen-down, before a tap completes.
+    settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setJavaScriptEnabled(true);
     desk.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

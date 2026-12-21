@@ -36,7 +36,7 @@ for (const dir of [classes, dex, generated]) mkdirSync(dir)
 
 run(tool('aapt2'), 'compile', '--dir', join(src, 'res'), '-o', resources)
 run(tool('aapt2'), 'link', '-o', unsigned, '--manifest', join(src, 'AndroidManifest.xml'),
-  '-I', platform, '--java', generated, '--version-code', '1', '--version-name', version,
+  '-I', platform, '--java', generated, '--version-code', '2', '--version-name', version,
   resources)
 const sources = dir => readdirSync(dir, { recursive: true })
   .filter(file => file.endsWith('.java')).map(file => join(dir, file))

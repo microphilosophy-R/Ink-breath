@@ -37,6 +37,7 @@ Open the local address printed by Vite. To make a file that can be opened direct
 
 ## Practice
 
+- **Brush sound** is on by default. A dot makes a short rustle. As you write, the sound changes with speed, pressure and ink. The sound button in the header also controls Watch and Brush lab replay. On Android, use the media volume for brush sounds.
 - **Practice** starts with 永. Use **Watch** to see its five strokes in order. Watch always uses the original hand-drawn lesson paths and widths. The reference fades when you put the brush down. Toggle the grid and guide independently. Left and right arrows change characters.
 - **Free write** has its own blank sheet. Drag with the primary mouse button or touch the paper with a finger or pen. Slow down for a broad line and speed up for a fine line. Lift to finish.
 - Open the brush menu from the bottom toolbar or select the illustrated brush on a wide screen. Choose a brush, size and surface. Under **Smoothness**, move toward **Sharp** for tighter turns or **Smooth** for a softer response. The default is 25%.
