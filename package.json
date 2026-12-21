@@ -12,6 +12,8 @@
     "compare": "node scripts/compare.mjs",
     "wiki": "npm run typecheck && node scripts/wiki.mjs",
     "build": "npm run typecheck && vite build && node scripts/wiki.mjs --web",
+    "build:pages": "npm run typecheck && vite build --mode pages --base /Ink-breath/ --outDir output/pages && node scripts/wiki.mjs --pages && node scripts/pages.mjs",
+    "preview:pages": "vite preview --base /Ink-breath/ --outDir output/pages --host 127.0.0.1 --port 4178 --strictPort",
     "preview": "vite preview",
     "standalone": "npm run build && node scripts/standalone.mjs",
     "apk": "npm run build && node scripts/apk.mjs"

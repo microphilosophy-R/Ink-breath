@@ -11,7 +11,11 @@
   <body>
     <div class="landscape"></div>
     <header>
-      <div class="brand" data-zh="墨韵"><img src="/seal.svg" alt="" width="36" height="40" />Ink &amp; Breath</div>
+      <div class="brand" data-zh="墨韵"><img src="/seal.svg" alt="" width="36" height="40" />Ink &amp; Breath
+        <button id="offline-status" aria-haspopup="dialog" aria-controls="instructions" hidden>
+          <i></i><span aria-live="polite"></span>
+        </button>
+      </div>
       <nav aria-label="Workspace" data-zh-label="书写模式">
         <button id="practice" aria-pressed="true" data-zh="临帖">Practice</button>
         <button id="free" aria-pressed="false" data-zh="自由书写">Free write</button>
@@ -216,6 +220,13 @@
       <button id="close" aria-label="Close" data-zh-label="关闭"><i data-icon="close"></i></button>
       <div class="eyebrow" data-zh="墨韵">Ink &amp; Breath</div>
       <h2 data-zh="练习指南">At the desk</h2>
+      <section id="offline-guide" hidden>
+        <h3 data-zh="离线书写">Writing offline</h3>
+        <p id="offline-message" role="status"></p>
+        <button id="offline-retry" data-zh="重新准备" hidden>Try again</button>
+        <p id="install-ios" data-zh="在 iPhone 或 iPad 的 Safari 浏览器中，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」选项，请开启。首次从主屏幕打开时，请保持联网，直到显示「可离线书写」。">On iPhone or iPad, open Safari’s Share menu and choose Add to Home Screen. Turn on Open as Web App if shown. Open the new icon while connected and wait for “Ready offline”.</p>
+        <p data-zh="关闭前请将作品保存为 PNG。重新打开时，纸面会清空。">Save your work as a PNG before closing. Each new session starts with a blank sheet.</p>
+      </section>
       <p data-zh="选择楷书、隶书或行书，切换范字和自然笔的提按。笔法辅助可调节新笔画的力度，已有笔迹保持不变。选择「默认」可恢复原来的笔法。">Choose a style to change the guide and the Natural brush. Adjust Calligraphic assistance to control how strongly it shapes new strokes. Choose Default to return to the original brushwork.</p>
       <p data-zh="先看笔顺演示，再沿着范字描写。落笔时，范字会变淡。选择「自由书写」即可在白纸上挥毫。">Watch the strokes, then draw over the character. The guide softens as you write. Choose Free write for an empty sheet.</p>
       <h3 data-zh="运笔轻重">Press and lift <span lang="zh-CN">按 · 提</span></h3>

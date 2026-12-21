@@ -4,6 +4,7 @@ import { finishQueue } from './finish.ts'
 import { clear, context, drawMark, keepPhysicalLayer, layer, livePreview, type Mark } from './ink.ts'
 import { listen, writing } from './input.ts'
 import { android, connectAndroid, savePng } from './android.ts'
+import { setupOffline } from './offline.ts'
 import { makeLab } from './lab.ts'
 import { brushName, setupLanguage, t } from './language.ts'
 import { lessons } from './lessons.ts'
@@ -555,7 +556,10 @@ el('sound').onclick = () => {
   sound.toggle()
   labelSound()
 }
-el('help').onclick = () => help.showModal()
+el('help').onclick = () => {
+  help.showModal()
+  help.scrollTop = 0
+}
 el('close').onclick = () => help.close()
 // The Android host disallows embedded documents. Keep its offline desk intact.
 el('wiki-open').hidden = android
@@ -625,7 +629,9 @@ setScript()
 loadLesson(lesson)
 level(ink)
 changeSheet()
+const refreshOffline = import.meta.env.MODE === 'pages' ? setupOffline() : undefined
 setupLanguage(el('language'), () => {
+  refreshOffline?.()
   labelLesson(lesson)
   labelSound()
   labelFullscreen()

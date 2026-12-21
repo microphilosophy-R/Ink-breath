@@ -19,8 +19,9 @@ const html = read('index.html')
   .replace('<script type="module" src="./main.ts"></script>', () =>
     '<script>' + output[0].code.replaceAll('</script', '<\\/script') + '</script>')
 if (html.includes('./main.ts') || html.includes('./wiki.css')) throw Error('Check the wiki template')
-const web = process.argv.includes('--web')
-const dir = web ? 'dist/docs/wiki' : 'output'
+const pages = process.argv.includes('--pages')
+const web = pages || process.argv.includes('--web')
+const dir = pages ? 'output/pages/docs/wiki' : web ? 'dist/docs/wiki' : 'output'
 const file = dir + (web ? '/index.html' : '/calligraphy-wiki.html')
 mkdirSync(dir, { recursive: true })
 writeFileSync(file, html, 'utf8')

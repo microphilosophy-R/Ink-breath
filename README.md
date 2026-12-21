@@ -2,7 +2,15 @@
 
 Ink & Breath is a local Chinese calligraphy desk for mouse, finger and pen. Practice six characters, write freely or replay one gesture with Natural and Physical. The desk uses TypeScript, Pointer Events, Canvas 2D and Web Audio. It loads its assets locally and sends no handwriting to a server.
 
-## Offline web edition · 离线网页版
+## Install on iPhone and iPad · 安装到主屏幕
+
+Open [Ink & Breath](https://microphilosophy-r.github.io/Ink-breath/) in Safari. Tap **Share → Add to Home Screen**, enable **Open as Web App** if shown and tap **Add**. Open the new 永 icon once **while online**. Wait for **Ready offline** beneath the title before disconnecting. The desk, three styles, all six lessons and the illustrated wiki work offline.
+
+Tap **Save PNG** to keep a drawing before closing. The app stores the lessons locally and keeps your strokes only for the session. If you clear website data, open the icon online again to restore the offline files.
+
+用 Safari 打开[墨韵](https://microphilosophy-r.github.io/Ink-breath/)，选择「分享」→「添加到主屏幕」。如有「作为网页 App 打开」选项，请开启，再点「添加」。首次从主屏幕点「永」字图标打开时，请保持联网，直至标题下方显示「可离线书写」。三种书体、六个例字和书法图鉴均可离线使用。退出前请把作品保存为 PNG。清除网站数据后，请重新联网打开一次。
+
+## Single-file web edition · 单文件网页版
 
 [Download ink_breath.html / 下载离线网页版](https://github.com/microphilosophy-R/Ink-breath/releases/latest/download/ink_breath.html) and open it in your browser. The file includes the writing desk and the illustrated wiki. Choose **Style** in **Practice** or **Free write** to try Regular, Clerical and Running. The [wiki images](docs/style-assets/README.md) include material licensed for noncommercial use.
 
@@ -41,6 +49,10 @@ Open the local address printed by Vite. To make a file that can be opened direct
 | `npm run wiki` | Build the bilingual, offline [calligraphy wiki](docs/calligraphy-styles.md) in `output/calligraphy-wiki.html` |
 | `npm run build` | Build the desk and its on-demand wiki in `dist/` |
 | `npm run preview` | Serve the production build locally |
+| `npm run build:pages` | Build the installable app for `/Ink-breath/` in `output/pages/` |
+| `npm run preview:pages` | Test the installable app at [the local Pages preview](http://127.0.0.1:4178/Ink-breath/) |
+
+The [Pages workflow](.github/workflows/pages.yml) tests and publishes the installable edition from `main`. The offline cache updates after you close the previous version’s open windows. For development, use `npm run dev` to work without the service worker. To test the offline build, open the preview or published address in Playwright CLI and run `playwright-cli run-code --filename tests/pwa.browser.js`.
 
 ## Calligraphy wiki · 书法图鉴
 

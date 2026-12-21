@@ -42,8 +42,25 @@ export function savePng(canvas: HTMLCanvasElement, name: string) {
     saving = true
     return
   }
-  const link = document.createElement('a')
-  link.download = 'ink-and-breath-' + name + '.png'
-  link.href = canvas.toDataURL('image/png')
-  link.click()
+  const filename = 'ink-and-breath-' + name + '.png'
+  const image = canvas.toDataURL('image/png')
+  function download() {
+    const link = document.createElement('a')
+    link.download = filename
+    link.href = image
+    link.click()
+  }
+  // The iOS share sheet offers Save Image and Save to Files even offline.
+  // Keep the handoff inside the tap and never share without a user action.
+  if (import.meta.env.MODE === 'pages' && navigator.maxTouchPoints && navigator.canShare) {
+    const bytes = Uint8Array.from(atob(image.split(',')[1]), c => c.charCodeAt(0))
+    const files = [new File([bytes], filename, { type: 'image/png' })]
+    if (navigator.canShare({ files })) {
+      void navigator.share({ files }).catch(error => {
+        if (error.name !== 'AbortError') download()
+      })
+      return
+    }
+  }
+  download()
 }
