@@ -1,15 +1,19 @@
 import { sample, type Sample } from './brush.ts'
 
-type Callbacks = {
+export type Callbacks = {
   hover?: (e: PointerEvent) => void
   start: (point: Sample) => boolean
   preview: (points: Sample[], dwell?: Sample) => void
-  finish: (points: Sample[]) => void
+  finish: (points: Sample[], interrupted: boolean) => void
 }
 
 // Only one pointer can own the brush across the desk and comparison sheets.
 let owner: number | undefined
-export function writing() { return owner !== undefined }
+// During the pressure pass the pointer is free to operate the buttons,
+// but the current sheet must stay with the stroke until it is resolved.
+let reserved = false
+export function reserveBrush(value: boolean) { reserved = value }
+export function writing() { return owner !== undefined || reserved }
 
 export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
   let samples: Sample[] = []
@@ -38,14 +42,14 @@ export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
     if (point.t !== last.t || point.x !== last.x || point.y !== last.y) samples.push(point)
   }
 
-  function finish() {
+  function finish(interrupted = false) {
     if (!samples.length) return
     cancelAnimationFrame(frame)
     frame = 0
     const completed = samples
     samples = []
     owner = undefined
-    callbacks.finish(completed)
+    callbacks.finish(completed, interrupted)
   }
 
   // Cancellation events need not carry the pointer's real coordinates.
@@ -55,7 +59,7 @@ export function listen(canvas: HTMLCanvasElement, callbacks: Callbacks) {
     if (!last) return
     const t = performance.now()
     if (t > last.t + 38) samples.push({ ...last, t })
-    finish()
+    finish(true)
   }
 
   canvas.addEventListener('pointerdown', e => {

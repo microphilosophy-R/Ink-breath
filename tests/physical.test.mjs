@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
-import { PhysicalBrush, physicalRecord } from '../src/physical.ts'
+import { initialLoad, PhysicalBrush, physicalRecord } from '../src/physical.ts'
 
 const point = (x, t, y = 250) => ({ x, y, t })
 const line = (ms, steps = 30) => Array.from({ length: steps + 1 }, (_, i) =>
@@ -46,7 +46,8 @@ test('coincident samples and abrupt reversals keep the brush in reach above the 
   assert.equal(ink, 0)
 })
 
-test('entry load lowers the handle, speed narrows the mark and smoothing eases acceleration', () => {
+test('entry load lowers the handle and movement changes drag independently of load', () => {
+  assert.deepEqual([initialLoad(0), initialLoad(), initialLoad(1)], [0.02, 0.5, 1])
   const light = preview([point(100, 0)], { startPressure: 0 })
   const firm = preview([point(100, 0)], { startPressure: 1 })
   assert.ok(firm.pressure > light.pressure && firm.root.z < light.root.z)
@@ -54,14 +55,16 @@ test('entry load lowers the handle, speed narrows the mark and smoothing eases a
   for (const smoothness of [0, 0.5, 1]) {
     const slow = preview(line(950), { smoothness })
     const fast = preview(line(120), { smoothness })
-    assert.ok(fast.speed > slow.speed && fast.pressure < slow.pressure)
-    assert.ok(edges(slow).width > edges(fast).width)
+    assert.ok(fast.speed > slow.speed && fast.spine.at(-1).x < slow.spine.at(-1).x)
+    assert.equal(fast.pressure, slow.pressure)
+    assert.equal(fast.root.z, slow.root.z)
+    assert.ok(Math.abs(edges(slow).width - edges(fast).width) < 1)
   }
   const flick = [...line(630), point(425, 690)]
-  assert.ok(edges(preview(flick, { smoothness: 0 })).width < edges(preview(flick, { smoothness: 1 })).width)
+  assert.ok(preview(flick, { smoothness: 0 }).speed > preview(flick, { smoothness: 1 }).speed)
 })
 
-test('tip, light and planted taps stay distinct on a hold and converge on a steady pull', () => {
+test('tip, light and planted entries keep their individual widths on holds and pulls', () => {
   const taps = [], pulls = []
   for (const startPressure of [0, 0.5, 1]) {
     const samples = [point(80, 0)]
@@ -76,7 +79,65 @@ test('tip, light and planted taps stay distinct on a hold and converge on a stea
     pulls.push(edges(brush.advance(samples)).width)
   }
   assert.ok(taps[0] < taps[1] && taps[1] < taps[2])
-  assert.ok(Math.max(...pulls) - Math.min(...pulls) < 1)
+  assert.ok(pulls.every((width, i) => Math.abs(width - taps[i]) < 1))
+})
+
+test('a pressure pass can press down, hold and lift to zero at one point', () => {
+  const samples = [{ ...point(180, 30), load: 0.1 }]
+  const brush = new PhysicalBrush(stroke(samples, { startPressure: 1 }))
+  const entry = structuredClone(brush.advance(samples))
+  assert.equal(entry.pressure, 0.1)
+  samples.push({ ...point(180, 210), load: 0.9 })
+  const pressed = structuredClone(brush.advance(samples))
+  assert.equal(pressed.speed, 0)
+  assert.ok(pressed.root.z < entry.root.z && edges(pressed).width > edges(entry).width * 4)
+  assert.equal(brush.record.frames.find(f => f.t === 90).pressure, 0.5)
+  samples.push(point(180, 510))
+  assert.equal(brush.advance(samples).pressure, 0.9)
+  samples.push({ ...point(180, 750), load: 0 })
+  const raised = brush.advance(samples)
+  assert.equal(raised.contacts.length, 0)
+  assert.equal(raised.pressure, 0)
+  const { frames } = brush.record
+  const ramp = frames.filter(f => f.t >= 480)
+  assert.ok(ramp.length > 10)
+  for (const f of ramp) assert.ok(Math.abs(f.pressure - 0.9 * (720 - f.t) / 240) < 1e-8)
+  const ink = raised.ink
+  brush.release(samples)
+  assert.equal(brush.record.ink, ink)
+  assert.ok(frames.filter(f => f.t >= 720).every(f => f.patches.every(v => v === 0)))
+  assert.ok(brush.pose.bundles.every(nodes => nodes.at(-1).z > 0))
+})
+
+test('a timed lift spans more paper on a faster path and still follows the same load curve', () => {
+  const paths = [60, 240].map(distance => {
+    const samples = [{ ...point(80, 0), load: 1 }, { ...point(80 + distance, 240), load: 0.1 }]
+    const brush = new PhysicalBrush(stroke(samples))
+    brush.release(samples)
+    for (const frame of brush.record.frames) {
+      if (frame.t <= 240) assert.ok(Math.abs(frame.pressure - (1 - 0.9 * frame.t / 240)) < 1e-8)
+    }
+    return brush.record.frames
+  })
+  const halfWay = frames => frames.find(f => f.t >= 120).patches[0] - 80
+  assert.ok(halfWay(paths[1]) > 3 * halfWay(paths[0]))
+  const release = frames => frames.filter(f => f.t > 240).map(f => f.pressure)
+  assert.deepEqual(release(paths[0]), release(paths[1]))
+})
+
+test('incremental pressure previews and rebuilding a stroke agree through a pause and lift', () => {
+  const samples = [[80, 0, 0.1], [240, 360, 0.8], [315, 494, 0.8], [315, 812, 0.8],
+    [315, 870, 0.55], [330, 950, 0.25], [355, 1030, 0]].map(([x, t, load]) => ({ ...point(x, t), load }))
+  const mark = stroke(samples)
+  const expected = physicalRecord(structuredClone(mark))
+  for (const hz of [30, 60, 120]) {
+    const brush = new PhysicalBrush(mark)
+    for (let now = 0; now < samples.at(-1).t; now += 1000 / hz) {
+      brush.advance(samples.filter(p => p.t <= now), now)
+    }
+    brush.release(samples)
+    assert.ok(isDeepStrictEqual(brush.record, expected))
+  }
 })
 
 test('the inclined brush leaves unequal edges and dry bundles fan out with less coverage', () => {

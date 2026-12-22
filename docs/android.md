@@ -27,7 +27,9 @@ On other platforms, provide `INK_KEYSTORE` and `INK_KEY_PASSWORD` through a secu
 ## Device checks
 
 - Launch offline. Confirm the lesson, paper and inkstone appear. Watch a stroke and draw with touch or a pen.
+- Choose **Physical** and trace a short line. Lift your finger and check that a dashed path appears without using ink. Hold **Advance** to move at steady pressure. Release for several seconds and check that the brush position and pressure stay fixed. Tap **Press** to move a small step and add pressure. Hold **Lift** until the tip leaves the paper or reaches the end. Replay the stroke in **Brush lab** and check that it skips the wait.
+- Trace another line, hold **Press** briefly and choose **Retry**. Check that the same path is ready at the starting pressure. Tap **Cancel** and verify that the unfinished stroke leaves no mark.
 - Change languages with ink on the page, then rotate the device. Check the drawing, controls and language stay in place. Restart to check the language preference.
-- Open settings, help and the brush lab. Back should dismiss the current panel or return to the desk. Back at the desk should background the app.
+- Change brushes, then open help and the brush lab. Back should dismiss help or return to the desk. Back at the desk should background the app.
 - In Free write, draw, apply a seal and export. Open the PNG in Pictures / Ink & Breath. Check that the guide and grid are absent and that saving again creates a new file.
 - Verify the downloaded APK against its SHA-256 file before installing an update.

@@ -11,6 +11,8 @@ export type Sample = {
   x: number
   y: number
   t: number
+  // Normalized Physical brush load. Zero lifts the tip. Omission holds the last load.
+  load?: number
 }
 export type Stroke = {
   samples: Sample[], ink: number, size: number, model: Model, seed: number, tipStyle?: TipStyle

@@ -32,6 +32,15 @@ test('free writing uses the route, including a flick after a pause and minor jit
   ]) assert.equal(naturalRoute(gesture(points)).join(''), expected)
 })
 
+test('short horizontal folds remain distinct from dots', () => {
+  for (const size of [56,94]) {
+    const route = points => naturalRoute(gesture(points, { size })).join('')
+    assert.equal(route([[100,100],[180,100],[180,180]]), '勒努')
+    assert.equal(route([[100,100],[180,100],[180,180],[150,155]]), '勒努趯')
+    assert.equal(route([[100,100],[142,125],[164,157],[147,152]]), '侧')
+  }
+})
+
 test('a tight hook remains one turn across different pointer speeds and sample densities', () => {
   for (const interval of [10, 40, 50, 60, 75, 100]) {
     const points = [[115.2,140.8]]

@@ -1,6 +1,6 @@
 {
   "name": "ink-and-breath",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A quiet calligraphy desk and a reproducible brush experiment for mouse, touch and pen.",
   "private": true,
   "type": "module",

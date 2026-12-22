@@ -71,6 +71,14 @@ const methods: Record<Script, Record<Part['method'], Profile>> = {
 const shoulder = { regular: 42, clerical: 22, running: 17 }
 const freeWidth = { regular: 1.2, clerical: 1, running: .72 }
 
+// In 横折 and 横折钩 the brush is already planted at the turn. Follow the
+// downstrokes in 永 and 月 without repeating the heavy entry of 山's stem.
+const foldedVertical: Record<Script, Profile> = {
+  regular: [[0,42],[.16,31],[.6,30],[.9,33],[1,29]],
+  clerical: methods.clerical.努,
+  running: [[0,17],[.16,20],[.6,16],[.86,21],[1,8]]
+}
+
 // Work in distance along the recorded path. A known lesson stroke uses its
 // profile through all bends, including the fork in clerical 山. Otherwise a
 // shared shoulder joins adjacent recognized segments without adding a lift.
@@ -125,5 +133,8 @@ export function applyScript(path: Tip[], stroke: Stroke, script: Script, parts: 
     }
   }
   if (studyRole) section(contacts[script][studyRole], 0, total)
-  else for (const { method, start, end } of parts) section(methods[script][method], start, end, method)
+  else for (const [i, { method, start, end }] of parts.entries()) {
+    const folded = method === '努' && parts[i - 1]?.method === '勒'
+    section(folded ? foldedVertical[script] : methods[script][method], start, end, method)
+  }
 }

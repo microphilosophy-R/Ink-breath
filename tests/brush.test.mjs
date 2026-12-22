@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { models, sample, simulate } from '../src/brush.ts'
 
-test('the brush menu and comparison use Natural and Physical only', () => {
+test('the brush lab compares Natural and Physical', () => {
   assert.deepEqual(models, ['Natural', 'Physical'])
 })
 

@@ -65,13 +65,14 @@ async page => {
         return box
       }
       await fits('#wiki-open')
-      await fits('#script-style')
+      await fits('#brush-rack')
       await fits('.toolbar')
       check(await desk.evaluate(() => document.body.scrollWidth <= innerWidth), 'Desk overflows')
       await desk.locator('#sound').tap()
       await desk.locator('#free').tap()
-      const picker = desk.locator('#script-style')
-      await picker.selectOption('clerical')
+      const brush = key => desk.locator(`#brush-rack button[data-brush=${key}]`)
+      await brush('clerical').tap()
+      check(await brush('clerical').getAttribute('aria-pressed') === 'true', 'Offline brush selection failed')
       const { x, y, width, height } = await fits('#writing')
       await desk.mouse.move(x + width * .2, y + height / 2)
       await desk.mouse.down()
@@ -98,7 +99,7 @@ async page => {
       })
       await wiki.locator('.plates [data-practice=running]').tap()
       await desk.locator('#wiki-dialog').waitFor({ state: 'hidden' })
-      check(await picker.inputValue() === 'running' && await desk.locator('#glyph').textContent() === '山',
+      check(await brush('running').getAttribute('aria-pressed') === 'true' && await desk.locator('#glyph').textContent() === '山',
         'Offline wiki did not select the lesson and style')
       await desk.locator('#free').tap()
       check(await desk.evaluate(hasInk), 'Returning from wiki lost the freehand stroke')

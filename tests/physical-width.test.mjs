@@ -26,32 +26,22 @@ function pull(dx, dy, startPressure) {
   return { entry: width(), move }
 }
 
-test('slow pulls sustain a broad stroke through small speed changes and still narrow on a flick', () => {
+test('even a sudden flick preserves the chosen width until the brush is lifted', () => {
   for (const [dx, dy] of [[1, 0], [0, 1], [Math.SQRT1_2, Math.SQRT1_2]]) {
     const planted = pull(dx, dy, 1)
-    const full = planted.entry
-    assert.ok(full > size * 0.8, 'planted contact should span most of the brush')
-    for (const stroke of [planted, pull(dx, dy, 0.5)]) {
-      const { move } = stroke
-      const opening = move(0.30, 300)
-      // Give the lighter entry time to open. A planted stroke starts full.
-      const slow = stroke === planted ? Math.min(...opening) : opening.at(-1)
-      const cruise = move(0.40, 300)
-      const bump = [...move(0.55, 40), ...move(0.35, 200)]
-      const flick = move(1.9, 100)
-      assert.ok(Math.min(slow, ...cruise) >= full * 0.90, 'lost width at writing speed')
-      assert.ok(Math.min(...bump) >= full * 0.80, 'short speed change pinched the stroke')
-      assert.ok(bump.at(-1) >= full * 0.90, 'did not recover the broad width')
-      assert.ok(flick.at(-1) > 0 && flick.at(-1) < full * 0.30, 'acceleration should leave a thin contact')
+    assert.ok(planted.entry > size * 0.8, 'planted contact should span most of the brush')
+    for (const { move, entry } of [planted, pull(dx, dy, 0.5), pull(dx, dy, 0)]) {
+      const widths = [...move(0.30, 300), ...move(0.40, 300), ...move(0.55, 40), ...move(0.35, 200), ...move(1.9, 100)]
+      assert.ok(widths.every(w => Math.abs(w - entry) < 0.1), 'moving changed the contact width')
     }
   }
 })
 
-test('a moving lift exposes a point beyond the ink already down in each direction', () => {
+test('a moving manual lift exposes a point beyond the ink already down in each direction', () => {
   for (let i = 0; i < 8; i++) {
     const dx = Math.cos(i * Math.PI / 4), dy = Math.sin(i * Math.PI / 4)
     const samples = Array.from({ length: 31 }, (_, n) => ({
-      x: 320 + n * 6 * dx, y: 320 + n * 6 * dy, t: n * 6
+      x: 320 + n * 6 * dx, y: 320 + n * 6 * dy, t: n * 6, load: 0.6 - 0.58 * n / 30
     }))
     const { frames, releaseTime } = physicalRecord({ samples, model: 'Physical', size, seed: 7, ink: 0.88 })
     // A small last radius means little if it lands inside a round end.
@@ -72,7 +62,7 @@ test('a moving lift exposes a point beyond the ink already down in each directio
 
 test('a fine wet brush stays together at high speed even with maximum smoothing', () => {
   const samples = Array.from({ length: 31 }, (_, i) => ({ x: 80 + i * 12, y: 250, t: i * 4 }))
-  const brush = new PhysicalBrush({ samples, model: 'Physical', size, seed: 7, ink: 0.88, smoothness: 1 })
+  const brush = new PhysicalBrush({ samples, model: 'Physical', size, seed: 7, ink: 0.88, smoothness: 1, startPressure: 0 })
   const { contacts } = brush.advance(samples)
   assert.ok(contacts.length > 0)
   assert.ok(contacts.every(c => Math.abs(c.y - 250) < 1.5))

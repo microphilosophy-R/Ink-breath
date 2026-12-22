@@ -57,19 +57,26 @@ export function recognize(path: Tip[], stroke: Stroke): Part[] {
     const near = (p: Tip, [x, y]: typeof keys[number]) => Math.hypot(p.x - x, p.y - y) < 55
     return near(first, keys[0]) && near(last, keys.at(-1)!)
   }
-  // A dot can fold back on itself. Test its extent before splitting it.
+  // A short 横折 can fit inside the dot bounds. A sustained horizontal
+  // followed by a vertical distinguishes it from a dot folding back.
+  const parts = recognizeParts(path, unit, matches(3))
+  if (parts[0]?.method === '勒' && parts[1]?.method === '努') return parts
   const dot = matches(0)
   if (dy > 3 && dx > -3 && dy > dx * .34 && last.distance < (dot ? 245 : unit * 3.35)
     && path.every(p => Math.hypot(p.x - first.x, p.y - first.y) < (dot ? 155 : unit * 2.15))
     && path.some(p => p.x - first.x > dy * .38)) {
     return [{ method: '侧', start: 0, end: last.distance }]
   }
+  return parts
+}
 
+function recognizeParts(path: Tip[], unit: number, shortSweep: boolean): Part[] {
+  const first = path[0], last = path.at(-1)!
   const cuts = [0, ...corners(path, Math.max(unit * .74, Math.min(64, last.distance * .07))), path.length - 1]
   // A short down-right entry is part of 啄, even when the writer plants
   // the brush sharply before pulling left.
   const entry = path[cuts[1]]
-  if (cuts.length === 3 && dx < 0 && dy > 0 && entry.x >= first.x && entry.y > first.y
+  if (cuts.length === 3 && last.x < first.x && last.y > first.y && entry.x >= first.x && entry.y > first.y
     && entry.distance < last.distance * .32) cuts.splice(1, 1)
   if (cuts.length > 5) return []
   const parts: Part[] = []
@@ -89,7 +96,7 @@ export function recognize(path: Tip[], stroke: Stroke): Part[] {
     else if (angle >= 70 && angle <= 104) method = '努'
     else if (angle > 104 && angle <= 167) {
       if (previous?.method === '勒') previous.method = '策'
-      method = previous?.method === '策' || (length > unit * 4.2 && !matches(3)) ? '掠' : '啄'
+      method = previous?.method === '策' || (length > unit * 4.2 && !shortSweep) ? '掠' : '啄'
     } else return []
     parts.push({ method, start: a.distance, end: b.distance })
   }

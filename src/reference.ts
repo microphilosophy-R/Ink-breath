@@ -35,7 +35,10 @@ export function lessonRole(samples: Sample[]) {
   return exercise && matchStudyRole(exercise, sequence, samples)
 }
 
+let loaded: { index: number, script?: Script } | undefined
 export function loadLesson(index: number, script?: Script) {
+  if (loaded?.index === index && loaded.script === script) return
+  loaded = { index, script }
   labelLesson(index)
   const lesson = lessons[index]
   exercise = script && studyCharacter(lesson.glyph)

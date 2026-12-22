@@ -1,18 +1,21 @@
-import { defaultSpeedMix, lerp, models, naturalRoute, SIDE, simulate, type Model, type Sample, type Script, type Stroke } from './brush.ts'
+import { lerp, naturalRoute, SIDE, simulate, type Sample, type Stroke } from './brush.ts'
 import { techniques } from './calligraphy.ts'
 import { liftBrush, placeBrush, placePhysical } from './follower.ts'
 import { context, clear, layer, paint, livePreview, liveTip } from './ink.ts'
-import { listen, writing } from './input.ts'
-import { brushName, t } from './language.ts'
+import { writing } from './input.ts'
+import { listenWithPressure } from './pressure.ts'
+import { penName, t } from './language.ts'
 import { example, lessons } from './lessons.ts'
-import { PhysicalBrush, physicalRecord } from './physical.ts'
+import { brushKeys, type BrushKey, type BrushSettings } from './presets.ts'
+import type { makeBrushControls } from './brushControls.ts'
+import { PhysicalBrush, physicalRecord, type PhysicalRecord } from './physical.ts'
 import { paintFrames } from './physicalInk.ts'
 import type { BrushSound } from './sound.ts'
 import { el, icon, pressed, setPlaying } from './ui.ts'
 
 const strokes = { 侧: '点', 勒: '横', 努: '竖', 趯: '钩', 策: '提', 掠: '长撇', 啄: '短撇', 磔: '捺' }
 
-// Use only the authored coordinates. Give both brushes the same constant
+// Use only the authored coordinates. Give every brush the same constant
 // travel speed so the lesson's authored widths cannot influence the result.
 const yong: Stroke[] = lessons[0].strokes.map(keys => {
   let t = 0
@@ -39,74 +42,144 @@ function playbackSamples(samples: Sample[], interval: number) {
   })
 }
 
-export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Model) => void, sound: BrushSound,
-  selectedScript: () => Script | undefined) {
+// Each sheet has its own brush and cached ink. Only the gesture, ink load
+// and bristle seed are shared. Retuning one brush leaves the others intact.
+type TrialKey = BrushKey | 'original'
+type Controls = Pick<ReturnType<typeof makeBrushControls>, 'key' | 'select' | 'settings'>
+
+export function makeLab(brush: () => Omit<Stroke, 'samples'>, controls: Controls, sound: BrushSound) {
   let last: Stroke | undefined
   let current = example
-  let rendered: Stroke | undefined
-  let frame = 0
-  let replaying = false
-  let selected: Model = 'Natural'
-  let sounding = false
+  let frame = 0, adjustment = 0
+  let replaying = false, sounding = false
   let contact: PhysicalBrush | undefined
   let deposited = 0
-
-  let paired = false
-  const slider = el<HTMLInputElement>('assistance')
+  let record: PhysicalRecord | undefined
   const picker = el<HTMLSelectElement>('yong')
-  const strength = () => slider.valueAsNumber / 100
-  // Magnify the lesson crops equally, without changing brush size, sample
-  // coordinates or speed. A hand-drawn comparison always uses the full sheet.
-  let crop: { x: number, y: number, size: number } | undefined
+  const baseline = el<HTMLInputElement>('show-original')
+  const board = el('trials')
   const replaySheet = layer(SIDE)
-  const trials = (['Original', ...models] as const).map(name => {
-    const baseline = name === 'Original'
-    const model = baseline ? 'Natural' : name
+  let crop: { x: number, y: number, size: number } | undefined
+
+  function makeTrial(key: TrialKey) {
     const card = document.createElement('div')
     card.className = 'paper trial'
-    card.hidden = baseline
-    card.innerHTML = `<canvas class="interactive" width="640" height="640"></canvas>
-      ${baseline ? '<h2></h2>' : `<button><span></span> ${icon('check')}</button>`}<p></p>`
-    el('trials').append(card)
+    card.dataset.key = key
+    card.innerHTML = (key === 'original' ? '<h2></h2>' :
+      `<button class="trial-select"><span class="pen-tip" aria-hidden="true"></span><span class="trial-name"></span>${icon('check')}</button>`) +
+      '<canvas class="interactive" width="640" height="640"></canvas>'
+    board.append(card)
     const canvas = card.querySelector('canvas')!
     const button = card.querySelector('button')
+    if (button && key !== 'original') {
+      button.dataset.brush = key
+      button.onclick = () => controls.select(key)
+    }
     const ctx = context(canvas)
     const still = layer(SIDE)
+    const settings = () => controls.settings(key === 'original' ? controls.key : key)
+    let previous: { source: Stroke, pen: BrushSettings } | undefined
+
+    function configure(source: Stroke, samples = source.samples): Stroke {
+      const pen = settings()
+      return { ...source, ...pen, samples, assistance: key === 'original' ? 0 : pen.assistance }
+    }
+
+    function render(liveRecord?: PhysicalRecord, painted?: number) {
+      const pen = settings()
+      if (previous?.source === current && previous.pen === pen) return
+      previous = { source: current, pen }
+      clear(still)
+      const stroke = configure(current)
+      if (key === 'physical') {
+        record = liveRecord ?? physicalRecord(stroke)
+        if (painted !== undefined) still.drawImage(canvas, 0, 0)
+        paintFrames(still, record, painted)
+      } else paint(still, simulate(stroke), stroke.seed)
+    }
+
     function restore(source = still) {
       clear(ctx)
       if (crop) ctx.drawImage(source.canvas, crop.x, crop.y, crop.size, crop.size, 0, 0, SIDE, SIDE)
       else ctx.drawImage(source.canvas, 0, 0)
     }
-    function trialStroke(stroke: Stroke) {
-      return { ...stroke, model, script: selectedScript(), assistance: baseline ? 0 : strength() }
+    function label() {
+      const name = key === 'original' ? penName(controls.key) + t(' · 0%', ' · 无辅助') : penName(key)
+      canvas.setAttribute('aria-label', t('Draw with ' + name, '试写 · ' + name))
+      if (button) {
+        button.querySelector('.trial-name')!.textContent = name
+        button.setAttribute('aria-label', t('Edit ' + name, '调笔 · ' + name))
+        button.setAttribute('aria-pressed', String(key === controls.key))
+      } else card.querySelector('h2')!.textContent = name
     }
-    return { ctx, button, model, card, live: livePreview(ctx), still, restore, trialStroke, baseline }
-  })
-  const physical = trials.find(t => t.model === 'Physical')!
-  const others = trials.filter(t => t !== physical)
-  const natural = others.find(t => t.model === 'Natural' && !t.baseline)!
-
-  function labelNatural(stroke: Stroke) {
-    const { card } = natural
-    const mix = Math.round((stroke.speedMix ?? defaultSpeedMix) * 100)
-    const ends = stroke.tipStyle === 'Pointed' ? t('Both ends taper to points.', '起收笔均为尖锋。')
-      : stroke.tipStyle === 'Flat' ? t('Both ends stay broad.', '起收笔均保持原宽。')
-      : t('Pause for a broad stop.', '收笔时稍顿，笔画更厚实。')
-    const route = stroke.studyRole && selectedScript() ? t('Guided stroke', '范字笔画')
-      : paired ? naturalRoute(stroke).map(m => `${m} ${t(techniques[m], strokes[m])}`).join(' → ') : ''
-    const label = selectedScript() ? el<HTMLSelectElement>('script-style').selectedOptions[0].text : brushName('Natural')
-    card.querySelector('span')!.textContent = label + (paired ? ` · ${slider.value}%` : '')
-    const fallback = selectedScript() && strength() ? t('Free gesture · Follow your own rhythm.', '自由笔画，随手势提按。')
-      : t('No clear route. Original edges retained.', '未识别出笔法，保留原笔迹。')
-    card.querySelector('p')!.textContent = paired ? route || fallback
-      : t(`${mix}% speed response · ${slider.value}% assistance. ${ends}`, `速度响应 ${mix}% · 辅助 ${slider.value}%。${ends}`)
+    return { key, ctx, card, live: livePreview(ctx), configure, render, restore, label }
   }
 
-  function renderNatural(stroke: Stroke) {
-    const { still, trialStroke } = natural
-    labelNatural(stroke)
-    clear(still)
-    paint(still, simulate(trialStroke(stroke)), stroke.seed)
+  const trials = [...brushKeys, 'original' as const].map(makeTrial)
+  const physical = trials.find(trial => trial.key === 'physical')!
+  const others = trials.filter(trial => trial !== physical)
+  const checkboxes = brushKeys.map(key => {
+    const label = document.createElement('label')
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.value = key
+    input.checked = true
+    input.onchange = () => {
+      if (writing()) input.checked = !input.checked
+      else show(current)
+    }
+    const name = document.createElement('span')
+    label.append(input, name)
+    el('brush-list').append(label)
+    return { key, input, name }
+  })
+  function updateBoard() {
+    const visible = new Set<TrialKey>()
+    for (const { key, input, name } of checkboxes) {
+      input.disabled = key === controls.key
+      if (input.disabled) input.checked = true
+      name.textContent = penName(key)
+      if (input.checked) visible.add(key)
+    }
+    el('compare-count').textContent = String(visible.size)
+    board.dataset.active = controls.key
+    if (baseline.checked && controls.key !== 'physical') visible.add('original')
+    board.dataset.count = String(visible.size)
+    for (const trial of trials) {
+      trial.card.hidden = !visible.has(trial.key)
+      trial.card.classList.toggle('active', trial.key === controls.key)
+      trial.label()
+    }
+  }
+  const menu = el('compare-options')
+  const toggle = el('compare-picker')
+  function openMenu(open: boolean) {
+    menu.hidden = !open
+    toggle.setAttribute('aria-expanded', String(open))
+  }
+  toggle.onclick = () => { if (!writing()) openMenu(menu.hidden) }
+  document.addEventListener('pointerdown', e => {
+    if (!menu.hidden && !(e.target as Element).closest('.compare-menu')) openMenu(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu.hidden) {
+      openMenu(false)
+      toggle.focus()
+    }
+  })
+  function chooseAll(all: boolean) {
+    if (writing()) return
+    for (const { input, key } of checkboxes) input.checked = all || controls.key === key
+    if (!all) baseline.checked = false
+    openMenu(false)
+    toggle.focus()
+    show(current)
+  }
+  el('only-current').onclick = () => chooseAll(false)
+  el('all-brushes').onclick = () => chooseAll(true)
+  baseline.onchange = () => {
+    if (writing()) baseline.checked = !baseline.checked
+    else show(current)
   }
 
   function remember(stroke: Stroke) {
@@ -127,6 +200,8 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
 
   function stop() {
     stopSound()
+    cancelAnimationFrame(adjustment)
+    adjustment = 0
     cancelAnimationFrame(frame)
     if (frame) liftBrush()
     frame = 0
@@ -134,44 +209,45 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
     setPlaying('replay', false)
   }
 
-  // Save the finished comparison before animating the lift. Interrupting
-  // playback or immediately touching down again cannot truncate the mark.
-  function cache(stroke: Stroke, painted?: number) {
-    if (rendered === stroke) return
+  function labelRoute() {
+    const pen = controls.settings()
+    const route = el('lab-route')
+    if (pen.model === 'Physical') route.textContent = ''
+    else if (current.studyRole && pen.script) route.textContent = t('Guided stroke', '范字笔画')
+    else {
+      const methods = naturalRoute({ ...current, ...pen }).map(m => `${m} ${t(techniques[m], strokes[m])}`)
+      route.textContent = methods.length ? t('Detected · ', '识别笔法 · ') + methods.join(' → ') : ''
+    }
+    route.hidden = !route.textContent
+  }
+
+  function cache(liveRecord?: PhysicalRecord, painted?: number) {
     crop = undefined
-    if (paired && yong.includes(stroke)) {
-      const xs = stroke.samples.map(p => p.x), ys = stroke.samples.map(p => p.y)
+    // Use one fixed scale for the five lesson crops, even as a pen changes size.
+    if (yong.includes(current)) {
+      const xs = current.samples.map(p => p.x), ys = current.samples.map(p => p.y)
       const x = Math.min(...xs), y = Math.min(...ys)
       const w = Math.max(...xs) - x, h = Math.max(...ys) - y
-      const size = Math.max(w, h) + stroke.size * 2.4
+      const size = Math.max(w, h) + 190
       crop = { x: x + (w - size) / 2, y: y + (h - size) / 2, size }
     }
-    renderNatural(stroke)
-    for (const { card, still, trialStroke } of others) {
-      if (card.hidden || card === natural.card) continue
-      clear(still)
-      paint(still, simulate(trialStroke(stroke)), stroke.seed)
-    }
-    if (!paired) {
-      clear(physical.still)
-      if (painted !== undefined) physical.still.drawImage(physical.ctx.canvas, 0, 0)
-      paintFrames(physical.still, physicalRecord(stroke), painted)
-    }
-    rendered = stroke
-    picker.value = String(yong.indexOf(stroke) + 1 || '')
+    for (const trial of trials) if (!trial.card.hidden) trial.render(liveRecord, painted)
+    picker.value = String(yong.indexOf(current) + 1 || '')
     pressed('recording', current === last)
     pressed('example', current === example)
+    labelRoute()
   }
 
   function show(stroke = last ?? example) {
     if (writing()) return
     stop()
     current = stroke
-    cache(stroke)
-    trials.forEach(t => t.restore())
+    updateBoard()
+    cache()
+    for (const trial of trials) if (!trial.card.hidden) trial.restore()
   }
 
-  function finish(samples: Sample[], showBrush: boolean) {
+  function finish(samples: Sample[], surface?: HTMLCanvasElement) {
     stopSound()
     current.samples = samples
     remember(current)
@@ -183,10 +259,10 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
     contact.release(samples)
     const { record, liftPoses } = contact
     contact = undefined
-    if (!showBrush) liftBrush()
+    if (!surface) liftBrush()
     let next = paintFrames(physical.ctx, record, deposited, record.releaseTime)
-    cache(current, next)
-    others.forEach(t => t.restore())
+    cache(record, next)
+    others.forEach(t => { if (!t.card.hidden) t.restore() })
 
     const start = performance.now()
     function lift(now: number) {
@@ -198,96 +274,67 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
       }
       next = paintFrames(physical.ctx, record, next, elapsed)
       const pose = liftPoses.get(next - 1)
-      if (showBrush && pose) placePhysical(physical.ctx.canvas, pose)
+      if (surface && pose) placePhysical(surface, pose)
       frame = requestAnimationFrame(lift)
     }
     frame = requestAnimationFrame(lift)
   }
 
-  for (const { ctx, model, button } of trials) {
-    const { canvas } = ctx
-    if (button) button.onclick = () => {
-      if (writing()) return
-      if (frame) show(current)
-      choose(model)
-    }
-    listen(canvas, {
+  for (const trial of trials) {
+    const { canvas } = trial.ctx
+    const useTuft = () => trial === physical || controls.key === 'physical'
+    let beforeSketch: Stroke
+    listenWithPressure(canvas, {
+      startPressure: () => controls.key === 'physical' ? controls.settings().startPressure : undefined,
+      pause: () => sound.stop(),
+      sketch() {
+        beforeSketch = current
+        show(current)
+      },
+      discard() {
+        contact = undefined
+        liftBrush()
+        show(beforeSketch)
+      },
       start(point) {
+        if (adjustment) updateBoard()
         stop()
-        trials.forEach(t => t.live.reset())
-        current = { ...brush(), model, samples: [point] }
+        crop = undefined
+        for (const t of trials) if (!t.card.hidden) t.live.reset()
+        current = trial.configure({ ...brush(), samples: [point] })
+        el('brush-follower').dataset.brush = trial.key === 'original' || controls.key === 'physical' ? controls.key : trial.key
         startSound()
-        if (paired) {
-          placeBrush(canvas, point, 0)
-          return true
+        if (!physical.card.hidden) {
+          contact = new PhysicalBrush(physical.configure(current))
+          const pose = contact.advance(current.samples)
+          deposited = paintFrames(physical.ctx, contact.record)
+          if (useTuft()) placePhysical(canvas, pose)
         }
-        contact = new PhysicalBrush(current)
-        const pose = contact.advance(current.samples)
-        deposited = paintFrames(physical.ctx, contact.record)
-        if (model === 'Physical') placePhysical(canvas, pose)
-        else placeBrush(canvas, point, 0)
+        if (!useTuft()) placeBrush(canvas, point, 0)
         return true
       },
       preview(samples, dwell) {
         if (contact) {
           const pose = contact.advance(samples, dwell?.t)
           deposited = paintFrames(physical.ctx, contact.record, deposited)
-          if (model === 'Physical') {
+          if (useTuft()) {
             placePhysical(canvas, pose)
             sound.stroke(pose.speed, pose.pressure, pose.ink)
           }
         }
         for (const t of others) {
           if (t.card.hidden) continue
-          const tip = t.live.extend(t.trialStroke({ ...current, samples }), dwell)
-          if (t.ctx.canvas === canvas) {
+          const stroke = t.configure(current, samples)
+          const tip = t.live.extend(stroke, dwell)
+          if (t === trial && !useTuft()) {
             placeBrush(canvas, tip, tip.r)
-            sound.stroke(tip.speed, tip.r * 2 / current.size, tip.ink)
+            sound.stroke(tip.speed, tip.r * 2 / stroke.size, tip.ink)
           }
         }
       },
-      finish: samples => finish(samples, model === 'Physical')
+      finish: samples => finish(samples, useTuft() ? canvas : undefined)
     })
   }
-
-  function labelComparison() {
-    el('lab-title').textContent = paired ? t('The eight methods of 永', '永字八法') : t('Natural and Physical', '自然笔与仿真笔')
-    el('lab-hint').textContent = paired
-      ? t('Draw on either sheet. The slider also adjusts Natural on the desk.', '任选一张纸试写。此处的辅助强度也会应用到书写时的自然笔。')
-      : t('Draw on either sheet. Select a brush to use it on the desk.', '任选一张纸试写。点选笔型，即可在书写时使用。')
-  }
-
-  function localize() {
-    labelComparison()
-    setPlaying('replay', replaying)
-    for (const { card, button, ctx, model, baseline } of trials) {
-      const name = baseline ? t('Original', '原笔迹') : brushName(model)
-      ctx.canvas.setAttribute('aria-label', t('Draw with ' + name, baseline ? '试写原笔迹' : '用' + name + '试写'))
-      button?.setAttribute('aria-label', t('Use ' + name, '使用' + name))
-      if (baseline) {
-        card.querySelector('h2')!.textContent = name + ' · 0%'
-        card.querySelector('p')!.textContent = t('Natural with assistance off.', '自然笔，已关闭笔法辅助。')
-      } else if (model === 'Physical') {
-        card.querySelector('span')!.textContent = name
-        card.querySelector('p')!.textContent = t('Bristles grip and slide. Dry bundles spread apart.', '笔毫随运笔而弯曲滑动，墨少时散开。')
-      } else labelNatural(current)
-    }
-  }
-
-  function compare(value: boolean) {
-    if (writing() || paired === value) return
-    paired = value
-    pressed('compare-brushes', !paired)
-    pressed('compare-natural', paired)
-    el('natural-controls').hidden = !paired
-    el('experiment').classList.toggle('paired', paired)
-    labelComparison()
-    for (const t of trials) t.card.hidden = paired ? t.model !== 'Natural' : t.baseline
-    rendered = undefined
-    show(current)
-  }
-  el('compare-brushes').onclick = () => compare(false)
-  el('compare-natural').onclick = () => compare(true)
   picker.onchange = () => show(yong[Number(picker.value) - 1])
 
   el('example').onclick = () => show(example)
@@ -296,37 +343,37 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
   el('replay').onclick = () => {
     if (writing()) return
     if (replaying) return show(current)
+    if (adjustment) show(current)
     stop()
     replaying = true
     setPlaying('replay', true)
     trials.forEach(t => t.live.reset())
-    const record = paired ? undefined : physicalRecord(current)
-    const duration = Math.max(1, record?.duration ?? current.samples.at(-1)!.t - current.samples[0].t)
+    const motion = physical.card.hidden ? undefined : record
+    const duration = Math.max(1, motion?.duration ?? current.samples.at(-1)!.t - current.samples[0].t)
     const playTime = Math.min(5000, Math.max(800, duration))
     const samples = playbackSamples(current.samples, 14 * duration / playTime)
-    // Both sheets replay together. Only the selected brush drives the sound.
-    const audible = !paired && selected === 'Physical' ? physical : natural
+    const audible = trials.find(trial => trial.key === controls.key)!
     startSound()
     const start = performance.now()
     let next = 0, released = false
     function tick(now: number) {
       const elapsed = duration * Math.max(0, now - start) / playTime
       if (elapsed >= duration) return show(current)
-      if (record) {
+      if (motion) {
         const previous = next
-        next = paintFrames(physical.ctx, record, next, elapsed)
-        if (audible === physical && next > previous && elapsed < record.releaseTime) {
-          const pose = record.frames[next - 1]
+        next = paintFrames(physical.ctx, motion, next, elapsed)
+        if (audible === physical && next > previous && elapsed < motion.releaseTime) {
+          const pose = motion.frames[next - 1]
           sound.stroke(pose.speed, pose.pressure, pose.ink)
         }
       }
-      if (!record || elapsed < record.releaseTime) {
+      if (!motion || elapsed < motion.releaseTime) {
         const visible = samples.filter(s => s.t <= samples[0].t + elapsed)
         for (const t of others) {
           if (t.card.hidden) continue
-          const trial = t.trialStroke({ ...current, samples: visible })
+          const trial = t.configure(current, visible)
           let tip
-          if (paired) {
+          if (crop) {
             const tips = simulate(trial)
             clear(replaySheet)
             paint(replaySheet, tips, trial.seed, true)
@@ -337,7 +384,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
         }
       } else if (!released) {
         stopSound()
-        others.forEach(t => t.restore())
+        others.forEach(t => { if (!t.card.hidden) t.restore() })
         released = true
       }
       frame = requestAnimationFrame(tick)
@@ -346,20 +393,23 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, choose: (model: Mo
   }
 
   return {
-    stop, remember, localize,
-    show() {
-      rendered = undefined
-      show()
-    },
-    adjust() {
-      if (writing()) return
+    remember,
+    stop() {
       stop()
-      renderNatural(current)
-      trials.forEach(t => t.restore())
+      openMenu(false)
+      el('brush-follower').dataset.brush = controls.key
     },
-    select(model: Model) {
-      selected = model
-      for (const trial of trials) trial.button?.setAttribute('aria-pressed', String(model === trial.model))
+    localize() {
+      setPlaying('replay', replaying)
+      updateBoard()
+      labelRoute()
+    },
+    show: () => show(),
+    adjust() {
+      if (board.dataset.active !== controls.key) return show(current)
+      if (writing() || adjustment) return
+      if (frame) stop()
+      adjustment = requestAnimationFrame(() => show(current))
     }
   }
 }

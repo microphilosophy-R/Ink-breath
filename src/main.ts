@@ -1,17 +1,18 @@
-import { clamp, defaultSmoothness, defaultSpeedMix, defaultStartPressure, lerp, models, SIDE, tipStyles, type Model, type Sample, type Stroke, type TipStyle } from './brush.ts'
+import { clamp, SIDE, type Sample, type Stroke } from './model.ts'
+import { guidance, makeBrushControls } from './brushControls.ts'
 import { liftBrush, placeBrush, placePhysical } from './follower.ts'
 import { finishQueue } from './finish.ts'
 import { clear, context, drawMark, keepPhysicalLayer, layer, livePreview, type Mark } from './ink.ts'
-import { listen, writing } from './input.ts'
+import { writing } from './input.ts'
+import { cancelPressure, listenWithPressure } from './pressure.ts'
 import { android, connectAndroid, savePng } from './android.ts'
 import { setupOffline } from './offline.ts'
 import { makeLab } from './lab.ts'
-import { brushName, setupLanguage, t } from './language.ts'
+import { setupLanguage, t } from './language.ts'
 import { lessons } from './lessons.ts'
 import { initialLoad, PhysicalBrush } from './physical.ts'
 import { paintFrames } from './physicalInk.ts'
 import { labelLesson, lessonRole, loadLesson, stopWatching, watch, watching } from './reference.ts'
-import { scripts, type Script } from './model.ts'
 import { Sheet } from './sheet.ts'
 import { BrushSound } from './sound.ts'
 import { el, pressed, setIcon } from './ui.ts'
@@ -24,43 +25,11 @@ const marks = context(el<HTMLCanvasElement>('marks'))
 const finishing = finishQueue(marks)
 const sound = new BrushSound()
 const sheets = new Map<string, Sheet>()
-const options = el('options')
 const cursor = el('cursor')
 const help = el<HTMLDialogElement>('instructions')
-const size = el<HTMLInputElement>('size')
-const smoothness = el<HTMLInputElement>('smoothness')
-smoothness.valueAsNumber = defaultSmoothness * 100
-const speedMix = el<HTMLInputElement>('speed-mix')
-const assistance = el<HTMLInputElement>('assistance')
-const stylePicker = el<HTMLSelectElement>('script-style')
-const styleMark = context(el<HTMLCanvasElement>('style-mark'))
-let script: Script | undefined
-let standardStrength = assistance.value
-let styleStrength = '100'
-speedMix.valueAsNumber = defaultSpeedMix * 100
-const pressure = el<HTMLInputElement>('pressure')
-pressure.valueAsNumber = defaultStartPressure * 100
-const swatch = context(el<HTMLCanvasElement>('swatch'))
-const previewSamples = [
-  [42, 91, 0], [89, 73, 190], [181, 52, 325], [265, 41, 416],
-  [292, 40, 501], [322, 92, 650], [358, 92, 754], [470, 76, 923], [596, 36, 1020]
-].map(([x, y, t]) => ({ x, y, t }))
-// Keep the tap separate and fit even a fully planted size 94 brush. Use
-// one preview scale across sizes so the slider still shows their ratio.
-const physicalScale = 0.70
-const physicalSamples = previewSamples.flatMap((p, i) => {
-  const a = previewSamples[i - 1] ?? p
-  const n = Math.max(1, Math.ceil((p.t - a.t) / 15))
-  return Array.from({ length: n }, (_, j) => {
-    const u = (j + 1) / n
-    return { x: 210 + lerp(a.x, p.x, u) * 1.07, y: lerp(a.y, p.y, u), t: lerp(a.t, p.t, u) * 1.2 }
-  })
-})
 const stone = el('stone')
 const inkLabel = el('level')
 const inkRing = document.getElementById('level-ring')!
-let model: Model = 'Natural'
-let tipStyle: TipStyle = 'Auto'
 let mode: 'practice' | 'free' | 'lab' = 'practice'
 let lesson = 0
 let water = false
@@ -70,141 +39,27 @@ let seal = false
 let ink = 0.88, seed = 123
 let active: Stroke
 let sheet: Sheet
-const settings = () => ({ model, tipStyle, script, size: size.valueAsNumber, smoothness: smoothness.valueAsNumber / 100,
-  speedMix: speedMix.valueAsNumber / 100, startPressure: pressure.valueAsNumber / 100,
-  assistance: assistance.valueAsNumber / 100 })
-const brush = () => ({ ...settings(), ink, seed: ++seed })
-const lab = makeLab(brush, selectModel, sound, () => script)
-
-function guidance(style: TipStyle | 'Physical') {
-  switch (style) {
-    case 'Auto': return [t('Slow down for a broad stroke.', '慢写笔画粗。'), t('Speed up for a fine line.', '快写笔画细。')]
-    case 'Pointed': return [t('Both ends taper to a point.', '起笔与收笔皆为尖锋。'), t('Take your time on the turns.', '转折处不妨放慢。')]
-    case 'Flat': return [t('Both ends keep their full width.', '起笔与收笔均保持原宽。'), t('Slow down for a wider stroke.', '慢写笔画更粗。')]
-    case 'Physical': return [t('Move slowly to hold full width.', '缓行可让笔毫铺开。'), t('Flick as you lift for a fine tip.', '快速提笔可出锋。')]
-  }
-}
-
-let swatchFrame = 0
-function renderSwatch() {
-  swatchFrame = 0
-  if (options.hidden) return
-  clear(swatch)
-  const sample = { ...settings(), ink: model === 'Physical' ? ink : 0.94, seed: 7 }
-  if (model === 'Physical') {
-    swatch.save()
-    swatch.translate(0, 66 * (1 - physicalScale))
-    swatch.scale(physicalScale, physicalScale)
-    drawMark(swatch, { ...sample, samples: [{ x: 60 / physicalScale, y: 66, t: 0 }] })
-    drawMark(swatch, { ...sample, samples: physicalSamples })
-    swatch.restore()
-    swatch.fillStyle = '#85786442'
-    swatch.fillRect(116, 28, 2, 76)
-  } else drawMark(swatch, { ...sample, samples: previewSamples })
-}
-
-function refreshPreview() {
-  el('size-value').textContent = size.value
-  el('smooth-value').textContent = smoothness.value + '%'
-  smoothness.setAttribute('aria-valuetext', t(smoothness.value + '% smooth', '平滑度 ' + smoothness.value + '%'))
-  el('speed-value').textContent = speedMix.value + '%'
-  el('assistance-value').textContent = assistance.value + '%'
-  el('style-level').textContent = t('Assist ', '辅助 ') + assistance.value + '%'
-  assistance.setAttribute('aria-valuetext', assistance.value + '%')
-  speedMix.setAttribute('aria-valuetext', t(speedMix.value + '% direct response', '即时响应 ' + speedMix.value + '%'))
-  el('pressure-value').textContent = pressure.value + '%'
-  const pressures: Record<string, string> = { '0': t('Tip', '笔尖'), '50': t('Light', '轻落'), '100': t('Planted', '重按') }
-  pressure.setAttribute('aria-valuetext', pressures[pressure.value] ?? pressure.value + '%')
-  if (!options.hidden && !swatchFrame) swatchFrame = requestAnimationFrame(renderSwatch)
-}
-
-// A constant-speed sample shows the brush profile even on an empty sheet.
-function styleSample() {
-  clear(styleMark)
-  drawMark(styleMark, {
-    model: 'Natural', ink: .95, size: 94, seed: 5, script, assistance: script ? 1 : .5,
-    samples: [{ x: 60, y: 187, t: 0 }, { x: 290, y: 158, t: 310 }, { x: 580, y: 143, t: 700 }]
-  })
-}
-
-function setScript(next?: Script) {
-  // Keep the regular assistance slider setting when returning to Default.
-  if (script && !next) {
-    styleStrength = assistance.value
-    assistance.value = standardStrength
-  } else if (!script && next) {
-    standardStrength = assistance.value
-    assistance.value = styleStrength
-  }
-  script = next
-  stylePicker.value = next ?? ''
-  el('style-level').hidden = !next
-  el('assistance-style').textContent = next ? stylePicker.selectedOptions[0].dataset.zh! : '永字八法'
-  styleSample()
-}
-
-function changeScript(next?: Script) {
-  if (writing()) {
-    stylePicker.value = script ?? ''
-    return
-  }
-  stopWatching()
-  setScript(next)
-  if (next) selectModel('Natural')
-  else refreshPreview()
-  loadLesson(lesson, script)
-  update()
+const controls = makeBrushControls(() => ink, () => {
   if (mode === 'lab') lab.adjust()
-}
-
-stylePicker.onchange = () => changeScript(scripts.find(key => key === stylePicker.value))
-
-function selectTip(value: TipStyle) {
-  tipStyle = value
-  for (const style of tipStyles) pressed(style, style === value)
-  el('tip-info').textContent = guidance(value).join(t(' ', ''))
-  const [first, second] = guidance(model === 'Natural' ? value : model)
-  el('free-tip').replaceChildren(first, document.createElement('br'), second)
-  refreshPreview()
-  showHint()
-}
-
-function selectModel(value: Model) {
-  if (value === 'Physical' && script) changeScript()
-  model = value
-  el('model-label').textContent = brushName(value)
-  for (const label of models) pressed(label, label === model)
-  el('tip-options').hidden = value !== 'Natural'
-  el('speed-options').hidden = value !== 'Natural'
-  el('assistance-options').hidden = value !== 'Natural' && mode !== 'lab'
-  el('pressure-options').hidden = value !== 'Physical'
-  swatch.canvas.setAttribute('aria-label', value === 'Physical' ? t('Tap and stroke at current ink level', '当前墨量下的点与笔画') : t('Live stroke preview', '笔画实时预览'))
-  selectTip(tipStyle)
-  lab.select(model)
-}
-
-function fitMenu() {
-  // On portrait screens the toolbar can sit well above the viewport bottom.
-  const top = options.parentElement!.getBoundingClientRect().top
-  options.style.maxHeight = Math.max(160, top - 22) + 'px'
-}
-
-function menu(open: boolean) {
-  options.hidden = !open
-  for (const id of ['settings', 'handle']) el(id).setAttribute('aria-expanded', String(open))
-  if (open) {
-    fitMenu()
-    options.scrollTop = 0
-    refreshPreview()
+  else {
+    stopWatching()
+    seal = false
+    if (mode === 'practice') loadLesson(lesson, settings().script)
+    update()
   }
-}
+})
+const { settings } = controls
+const brush = () => ({ ...settings(), ink, seed: ++seed })
+const lab = makeLab(brush, controls, sound)
 
 function showHint() {
+  const { model, tipStyle } = settings()
   const behavior = model === 'Natural' ? tipStyle : model
   const strokeHint = behavior === 'Auto' ? t('Slow for broad strokes · Fast for fine lines', '慢写笔画粗 · 快写笔画细') : guidance(behavior)[0]
   el('hint').textContent = seal ? t('Tap the sheet to place your seal', '轻点纸面钤印')
     : watching() ? t('Watch the stroke order', '观看笔顺演示')
     : ink < 0.15 ? t('Hold the inkstone or Space to refill', '按住砚台或空格键蘸墨')
+    : model === 'Physical' ? t('① Trace a path   ② Control pressure', '① 画走向　② 控制提按')
     : water ? t('Water cloth · Ink fades after 30 seconds', '水写布 · 笔迹将在 30 秒内淡去')
     : !sheet.empty ? strokeHint
     : mode === 'practice' && guide ? t('Trace the character to begin', '沿着范字描写，开始练习')
@@ -247,18 +102,16 @@ function switchMode(next: typeof mode) {
   if (writing()) return
   stopWatching()
   lab.stop()
-  menu(false)
   mode = next
-  if (mode === 'lab') el('natural-controls').prepend(el('script-picker'), el('assistance-options'))
-  else {
-    el('speed-options').after(el('assistance-options'))
-    el('free-info').after(el('script-picker'))
-  }
-  el('assistance-options').hidden = mode !== 'lab' && model !== 'Natural'
   for (const id of ['practice', 'free', 'lab']) pressed(id, id === next)
   el('desk').hidden = mode === 'lab'
   el('experiment').hidden = mode !== 'lab'
-  if (mode === 'lab') return lab.show()
+  if (mode === 'lab') {
+    controls.refreshPreview()
+    return lab.show()
+  }
+  controls.refreshRack()
+  if (mode === 'practice') loadLesson(lesson, settings().script)
   el('lesson').hidden = mode !== 'practice'
   el('guide-toggle').hidden = mode !== 'practice'
   el('free-info').hidden = mode !== 'free'
@@ -298,8 +151,9 @@ function hover(e: PointerEvent) {
   cursor.style.display = 'block'
   cursor.style.left = e.offsetX + 'px'
   cursor.style.top = e.offsetY + 'px'
-  const contact = model === 'Physical' ? initialLoad(pressure.valueAsNumber / 100) : 0.55
-  cursor.style.setProperty('--diameter', (seal ? 48 : Math.max(6, size.valueAsNumber * contact)) * 100 / SIDE + '%')
+  const { model, startPressure, size } = settings()
+  const contact = model === 'Physical' ? initialLoad(startPressure) : 0.55
+  cursor.style.setProperty('--diameter', (seal ? 48 : Math.max(6, size * contact)) * 100 / SIDE + '%')
 }
 
 let physical: PhysicalBrush | undefined
@@ -313,13 +167,18 @@ function onPaper(points: Sample[], now?: number) {
   level(pose.ink)
 }
 
+function setDeskWriting(active: boolean) {
+  el('brush-rack').inert = active
+  document.body.classList.toggle('writing', active)
+}
+
 function finishMark() {
   liftBrush()
   commit(active)
   live.reset()
   lab.remember(active)
   sound.stop()
-  document.body.classList.remove('writing')
+  setDeskWriting(false)
 }
 
 // A release starts a short physical lift. Finish any remaining contact
@@ -367,13 +226,33 @@ window.addEventListener('keydown', e => {
 canvas.addEventListener('pointerenter', hover)
 canvas.addEventListener('pointermove', hover)
 canvas.onpointerleave = () => { cursor.style.display = 'none' }
-listen(canvas, {
+let beforeSketch = 0
+listenWithPressure(canvas, {
   hover,
+  startPressure: () => !seal && settings().model === 'Physical' ? settings().startPressure : undefined,
+  pause: () => sound.stop(),
+  sketch() {
+    stopDip()
+    stopWatching()
+    setDeskWriting(true)
+    beforeSketch = ink
+    cursor.style.display = 'none'
+    update()
+    el('reference').classList.add('ghost')
+  },
+  discard() {
+    physical = undefined
+    sound.stop()
+    liftBrush()
+    live.reset()
+    level(beforeSketch)
+    setDeskWriting(false)
+    update()
+  },
   start(point) {
     stopDip()
     canvas.focus({ preventScroll: true })
     stopWatching()
-    menu(false)
     sound.unlock()
     cursor.style.display = 'none'
     if (seal) {
@@ -384,7 +263,7 @@ listen(canvas, {
     }
     active = { ...brush(), samples: [point], practicingYong: mode === 'practice' && lessons[lesson].glyph === '永' }
     sound.touch(active.ink)
-    if (model === 'Physical') {
+    if (active.model === 'Physical') {
       physical = new PhysicalBrush(active)
       painted = 0
       onPaper(active.samples)
@@ -392,7 +271,7 @@ listen(canvas, {
       placeBrush(canvas, point, 0)
       finishing.prepare()
     }
-    document.body.classList.add('writing')
+    setDeskWriting(true)
     update()
     el('reference').classList.add('ghost')
     return true
@@ -417,39 +296,21 @@ window.addEventListener('resize', settleLift)
 document.addEventListener('visibilitychange', () => { if (document.hidden) settleLift() })
 
 for (const name of ['practice', 'free', 'lab'] as const) el(name).onclick = () => switchMode(name)
-el('compare').onclick = () => switchMode('lab')
-for (const style of tipStyles) el(style).onclick = () => selectTip(style)
-for (const name of models) {
-  const button = document.createElement('button')
-  button.id = name
-  button.onclick = () => selectModel(name)
-  el('models').append(button)
-}
-size.oninput = smoothness.oninput = speedMix.oninput = pressure.oninput = refreshPreview
-assistance.oninput = () => {
-  refreshPreview()
-  if (mode === 'lab') lab.adjust()
-}
-el('settings').onclick = el('handle').onclick = () => menu(options.hidden)
-window.addEventListener('resize', () => {
-  if (!options.hidden) fitMenu()
-})
-document.addEventListener('pointerdown', e => {
-  if (!options.hidden && !(e.target as Element).closest('#settings, #handle, #options, #language')) menu(false)
-})
+
 function labelSurface() {
-  el('surface-info').textContent = water ? t('The sheet fades 30 seconds after your last mark.', '停笔后，笔迹会在 30 秒内逐渐消失。')
-    : t('Ink stays until you change sheets.', '宣纸上的笔迹不会随时间淡去。')
+  setIcon('surface', water ? 'water' : 'paper')
+  const name = water ? t('Water cloth', '水写布') : t('Xuan paper', '宣纸')
+  const hint = water ? t('Switch to Xuan paper', '换用宣纸')
+    : t('Switch to water cloth · Ink fades in 30 seconds', '换用水写布 · 笔迹将在 30 秒内淡去')
+  el('surface-label').textContent = name
+  el('surface').title = hint
+  el('surface').setAttribute('aria-label', name + ' · ' + hint)
 }
-for (const name of ['water', 'paper']) {
-  el(name).onclick = () => {
-    if (writing()) return
-    water = name === 'water'
-    pressed('water', water)
-    pressed('paper', !water)
-    labelSurface()
-    changeSheet()
-  }
+el('surface').onclick = () => {
+  if (writing()) return
+  water = !water
+  labelSurface()
+  changeSheet()
 }
 setInterval(() => {
   if (!water || mode === 'lab' || sheet.empty || writing() || lifting || wiki.open) return
@@ -465,7 +326,7 @@ setInterval(() => {
 function step(direction: number) {
   if (writing()) return
   lesson = (lesson + direction + lessons.length) % lessons.length
-  loadLesson(lesson, script)
+  loadLesson(lesson, settings().script)
   changeSheet()
 }
 el('previous').onclick = () => step(-1)
@@ -526,7 +387,6 @@ function startDip() {
   dipFrame = requestAnimationFrame(soak)
 }
 function stopDip() {
-  if (dipFrame && model === 'Physical') refreshPreview()
   cancelAnimationFrame(dipFrame)
   dipFrame = 0
   stone.parentElement!.classList.remove('dipping')
@@ -566,7 +426,6 @@ el('wiki-open').hidden = android
 el('wiki-open').onclick = () => {
   if (writing()) return
   stopDip()
-  menu(false)
   if (watching()) {
     stopWatching()
     update()
@@ -574,17 +433,15 @@ el('wiki-open').onclick = () => {
   if (mode === 'lab') lab.stop()
   const paused = water && mode !== 'lab' && !sheet.empty ? sheet.page : undefined
   const start = performance.now()
-  openWiki(mode === 'practice' ? lessons[lesson].glyph : '', script, (glyph, selectedScript) => {
+  openWiki(mode === 'practice' ? lessons[lesson].glyph : '', settings().script, (glyph, selectedScript) => {
     if (paused) paused.born += performance.now() - start
     const target = lessons.findIndex(item => item.glyph === glyph)
     if (target === -1) return
     lesson = target
     if (selectedScript) {
-      setScript(selectedScript)
-      selectModel('Natural')
+      controls.select(selectedScript)
       guide = true
     }
-    loadLesson(lesson, script)
     switchMode('practice')
     canvas.focus({ preventScroll: true })
     canvas.scrollIntoView({ block: 'nearest' })
@@ -607,11 +464,9 @@ window.addEventListener('keydown', e => {
   if (help.open || wiki.open || mode === 'lab' || writing()) return
   if (e.key === 'Escape') {
     stopWatching()
-    menu(false)
     seal = false
     update()
   }
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
   if (e.code === 'Space' && (!document.activeElement?.matches('button:focus-visible') || e.target === stone)) {
     e.preventDefault()
     if (!e.repeat) startDip()
@@ -625,7 +480,6 @@ window.addEventListener('keyup', e => {
   if (e.code === 'Space') stopDip()
 })
 
-setScript()
 loadLesson(lesson)
 level(ink)
 changeSheet()
@@ -636,16 +490,15 @@ setupLanguage(el('language'), () => {
   labelSound()
   labelFullscreen()
   labelSurface()
-  for (const name of models) el(name).textContent = brushName(name)
-  selectModel(model)
+  controls.localize()
+  showHint()
   lab.localize()
-  if (!options.hidden) fitMenu()
 })
 
 connectAndroid(() => {
+  if (cancelPressure()) return true
   if (help.open) help.close()
   else if (writing()) return true
-  else if (!options.hidden) menu(false)
   else if (watching() || seal) {
     stopWatching()
     seal = false

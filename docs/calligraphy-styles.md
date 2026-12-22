@@ -70,9 +70,9 @@ The National Palace Museum in Taipei provides images and transcriptions of other
 
 ## Try the styles at the writing desk
 
-1. In **Practice**, choose 人 and select **Regular** under **Style**. Press **Watch**. Look at the weight of the right leg just before the brush lifts.
+1. In **Practice**, choose 人 and pick **Regular** from the brush rack. Press **Watch**. Look at the weight of the right leg just before the brush lifts.
 2. Switch to **Clerical**, then **Running**. Compare the distance between the feet and the way each stroke ends. The guide changes while your own marks stay on the sheet.
 3. In **Free write**, try [one horizontal stroke in each style](brush.md#three-styles). Move at the same pace each time. The brush varies the weight and release while you choose the route and where to lift.
-4. Open **Brush lab → Natural assistance** to replay your movement. Lower the assistance until you can make the ending yourself. At 0% you can still study the selected guide.
+4. Open **Brush lab** and replay the last stroke. Use **Brushes** to keep Regular, Clerical and Running in view. Select one brush by name and check **Show unassisted** to see how it shapes the ending. At 0% assistance you can choose **Gesture**, **Pointed** or **Flat**. The guide still follows the selected brush in **Practice**.
 
-在「临帖」或「自由书写」中选择「书体」。先用楷书、隶书和行书各写一横，比较收笔时的轻重和方向。再到「试笔」的「自然笔辅助」中逐渐调低「笔法辅助」。即使调到 0%，仍可观察所选书体的范字和示范。
+在「临帖」或「自由书写」中，从笔架上依次选取楷书、隶书和行书，在同一张纸上各写一横。进入「试笔」，在「对比用笔」中保留这三支笔，回放上一笔，比较收笔时的轻重和方向。点试纸上的笔名，勾选「显示无辅助对照」，就能看出这支笔如何修饰收锋。将「笔法辅助」调到 0% 后，可手动选择随手势、尖锋或平锋。回到「临帖」仍可观察所选书体的范字和示范。

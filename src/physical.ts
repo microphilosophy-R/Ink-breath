@@ -23,17 +23,11 @@ const point = (x = 0, y = 0, z = 0): Vec3 => ({ x, y, z })
 const chain = () => Array.from({ length: segments + 1 }, () => point())
 const response = (dt: number, tau: number) => -Math.expm1(-dt / tau)
 const clone = (p: Vec3) => point(p.x, p.y, p.z)
+const staticGrip = (size: number, pressure: number) => (size * 0.17 + 2) * pressure
 
 export function initialLoad(pressure = defaultStartPressure) {
-  const p = clamp(pressure)
-  return 0.014 + 0.976 * (0.09 * p + 0.91 * p ** 6)
-}
-
-// A fully spread tuft cannot get any wider. Let the hand move within
-// that range before speed begins to raise the handle.
-function movingLoad(speed: number) {
-  const lift = Math.max(0, speed - 0.38) / 0.40
-  return 0.014 + 0.976 / (1 + lift ** 2.5)
+  // Reserve zero for lifting off. The lightest entry still touches the sheet.
+  return clamp(pressure, 0.02, 1)
 }
 
 // With load, the wet outer bundles pack against one another along the
@@ -150,8 +144,6 @@ export class PhysicalBrush {
   private center = point()
   private sliding = false
   private target = point()
-  private travel = 0
-  private entry: number
   private recoil = point()
   private plantedSpread = 0
   private pressure: number
@@ -163,7 +155,7 @@ export class PhysicalBrush {
     this.groups = makeBundles(stroke.seed)
     this.length = clamp(stroke.size * 0.98, 36, 84)
     this.smooth = clamp(stroke.smoothness ?? defaultSmoothness)
-    this.entry = this.pressure = initialLoad(stroke.startPressure)
+    this.pressure = initialLoad(stroke.startPressure)
     this.wetness = clamp(stroke.ink)
     this.record = { frames: [], releaseTime: 0, duration: 0, seed: stroke.seed, ink: this.wetness, smoothness: this.smooth }
     this.pose = { root: point(), spine: chain(), bundles: this.groups.map(b => b.nodes), contacts: [],
@@ -176,13 +168,16 @@ export class PhysicalBrush {
       const p = samples[this.count++]
       if (this.count === 1) {
         this.motionAt = this.origin = p.t
+        this.pressure = clamp(p.load ?? this.pressure)
         this.center = point(p.x, p.y)
         this.target = point(p.x, p.y)
         this.step(0, 0, 0, true)
       } else this.move(p)
       this.last = p
     }
-    if (now !== undefined && this.last) this.rest(now - this.motionAt)
+    // The pressure pass supplies its own timed samples, including pauses.
+    // Avoid inserting display ticks into a still-unfinished load ramp.
+    if (now !== undefined && this.last && this.last.load === undefined) this.rest(now - this.motionAt)
     return this.pose
   }
 
@@ -200,39 +195,31 @@ export class PhysicalBrush {
   private move(p: Sample) {
     const a = this.last, dx = p.x - a.x, dy = p.y - a.y
     const distance = Math.hypot(dx, dy)
+    const from = this.pressure, to = clamp(p.load ?? from)
     const gap = Math.max(0, p.t - this.motionAt)
-    if (gap > 110) this.rest(gap)
-    if (distance < 0.001) return
+    if (distance < 0.001 && from === to) return this.rest(gap)
+    // The timed pressure pass records exactly when each pull starts.
+    // A raw pointer path may instead have a long gap after a pause.
+    const timed = p.load !== undefined
+    if (gap > 110) this.rest(timed ? a.t - this.motionAt : gap)
     this.motionAt = p.t
-    // After mouse silence the next short movement is a new pull. Preserve
-    // the pressure of the stop and reserve the new sample for that pull.
-    const resumed = gap > 200 && distance < 24
-    const elapsed = resumed ? 16 : Math.max(0.5, gap)
-    const dt = Math.max(Math.min(elapsed, 110), distance / 4)
+    const resumed = !timed && gap > 200 && distance < 24
+    const elapsed = resumed ? 16 : Math.max(0.5, timed ? p.t - a.t : gap)
+    const dt = Math.max(Math.min(elapsed, timed ? 600 : 110), distance / 4)
     const velocity = Math.min(4, distance / elapsed)
-    // A planted touch often receives its first movement almost immediately.
-    // Don't mistake a single short event interval for an intentional flick.
-    if (!this.moving || this.settled) this.speed = Math.min(velocity, 0.40 / this.pressure)
+    if (!this.moving || this.settled) this.speed = velocity
     this.moving = true
     this.settled = 0
-    const steps = Math.ceil(Math.max(dt / stepTime, distance / 2.25))
+    // Resolve pressure changes even when the handle stays in one place.
+    const steps = Math.ceil(Math.max(dt / stepTime, distance / 2.25, Math.abs(to - from) * 32))
     const h = dt / steps
-    const start = Math.max(this.record.duration, p.t - this.origin - dt)
+    const start = Math.max(this.record.duration, (timed ? a.t : p.t - dt) - this.origin)
     for (let i = 1; i <= steps; i++) {
       const u = i / steps
       this.target.x = lerp(a.x, p.x, u)
       this.target.y = lerp(a.y, p.y, u)
       this.speed = lerp(this.speed, velocity, response(h, 14 + this.smooth * 22))
-      this.travel += distance / steps
-      const load = movingLoad(this.speed)
-      // Brief changes of pace should not pinch a loaded downstroke. A
-      // deliberate flick still unloads quickly enough to expose the tip.
-      const unload = (34 + 48 * this.smooth) / (1 + 4 * Math.max(0, this.speed - 0.57))
-      const tau = load > this.pressure ? 26 + 50 * this.smooth : unload
-      // A light entry opens over distance. A planted brush starts wide,
-      // and holding it still never advances this transition.
-      const limit = this.entry + this.travel / (this.pose.size * (1.18 - 0.42 * this.smooth))
-      this.pressure = Math.min(limit, lerp(this.pressure, load, response(h, tau)))
+      this.pressure = i === steps ? to : lerp(from, to, u)
       this.step(lerp(start, p.t - this.origin, u), h, distance / steps, false)
     }
   }
@@ -264,7 +251,7 @@ export class PhysicalBrush {
     root.x = this.target.x + length * 0.5 + flexX * give
     root.y = this.target.y - length * 0.75 + flexY * give
     root.z = length * 0.88 - load * size * 0.31
-    const grip = (size * 0.17 + 2) * pressure
+    const grip = staticGrip(size, pressure)
     const center = this.center
     const pull = Math.hypot(flexX, flexY)
     // A slipping contact stays in motion down to the kinetic threshold.
@@ -367,22 +354,23 @@ export class PhysicalBrush {
     const start = this.record.releaseTime = Math.max(this.record.duration, this.last.t - this.origin)
     // Raise the handle in place. As normal force vanishes, previously stuck
     // tips slip back under the handle. Only the remaining contacts leave ink.
-    const steps = Math.ceil((64 + 40 * this.pressure + 24 * this.smooth) / stepTime)
-    const flick = clamp((this.speed - 0.45) / 0.42)
-    this.plantedSpread = 1 - flick
-    // Recover along the actual bend, even during a reversal. Once the hand
-    // stops, the moving lift becomes a broad, stationary release.
+    const steps = this.pressure > 0 ? Math.ceil((64 + 40 * this.pressure + 24 * this.smooth) / stepTime) : 0
+    // Elastic recoil follows the remaining bend beyond the static grip.
+    // This affects where the hairs release, independently of normal load.
     const dx = this.target.x - this.center.x, dy = this.target.y - this.center.y
     const bend = Math.hypot(dx, dy)
-    const carry = Math.min(2.6, this.pose.size * 0.30 / (bend || 1)) * flick * (1 - this.smooth * 0.62)
+    const grip = staticGrip(this.pose.size, this.pressure)
+    const flex = clamp((bend - grip) / (this.pose.size * 0.15))
+    this.plantedSpread = 1 - flex
+    const carry = Math.min(2.6, this.pose.size * 0.30 / (bend || 1)) * flex * (1 - this.smooth * 0.62)
     // Ease the last few millimetres of contact so even a deeply planted
     // brush sheds the shorter outer groups before lifting its centre.
     for (let i = 1; i <= steps + 3; i++) {
-      const u = Math.min(1, i / steps)
+      const u = steps ? Math.min(1, i / steps) : 1
       const spring = carry * Math.sin(u * Math.PI * 0.58)
       this.recoil.x = dx * spring
       this.recoil.y = dy * spring
-      const elevation = this.pressure * lerp((1 - Math.cos(u * Math.PI)) / 2, 1 - (1 - u) ** 3, flick)
+      const elevation = this.pressure * (1 - Math.cos(u * Math.PI)) / 2
         + 0.19 * Math.max(0, (i - steps) / 3)
       this.speed *= 0.79
       this.step(start + i * stepTime, stepTime, 0, false, elevation)

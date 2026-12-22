@@ -23,6 +23,28 @@ test('the same freehand bar has a firm stop, a lifted flare and a fine exit', ()
   assert.ok(at(short,.8).r < at(clerical,.8).r / 2)
 })
 
+test('横折 and 横折钩 carry the shoulder into a lighter downstroke', () => {
+  for (const script of scripts) {
+    for (const size of [10,56,94]) {
+      for (const hook of [false,true]) {
+        const samples = [{x:100,y:100,t:0},{x:380,y:100,t:380},{x:380,y:100,t:600},{x:380,y:400,t:1000}]
+        if (hook) samples.push({x:320,y:350,t:1080})
+        const stroke = { ...bar, script, size, samples }
+        assert.equal(naturalRoute(stroke).join(''),hook ? '勒努趯' : '勒努')
+        const tips = simulate(stroke)
+        const shoulder = tips.find(p => p.distance >= 279).r
+        const body = tips.filter(p => p.y >= 150 && p.y <= 340)
+        const peak = Math.max(...body.map(p => p.r))
+        assert.ok(peak < size * .5, `${script} downstroke diameter ${2*peak} at size ${size}`)
+        if (script === 'regular') {
+          assert.ok(peak < shoulder && peak > shoulder * .6)
+          if (hook) assert.ok(tips.at(-1).r < size * .03)
+        }
+      }
+    }
+  }
+})
+
 test('style pressure interpolates without changing gesture, ink or timing', () => {
   const original = simulate({ ...bar, assistance: 0 })
   for (const script of scripts) {

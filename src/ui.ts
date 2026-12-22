@@ -4,6 +4,17 @@ export function el<T extends HTMLElement = HTMLButtonElement>(id: string) {
   return document.getElementById(id) as T
 }
 
+// Some touch browsers omit the compatibility click on the first tap after
+// drawing. Handle a released tap once, only when it ends on the same button.
+export function onTap(button: HTMLButtonElement, activate: () => void, signal?: AbortSignal) {
+  button.addEventListener('click', activate, { signal })
+  button.addEventListener('touchend', e => {
+    e.preventDefault()
+    const touch = e.changedTouches[0]
+    if (touch && !button.disabled && button.contains(document.elementFromPoint(touch.clientX, touch.clientY))) activate()
+  }, { signal, passive: false })
+}
+
 const icons: Record<string, string> = {
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   wave: 'M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4',
@@ -16,7 +27,8 @@ const icons: Record<string, string> = {
   down: 'm6 9 6 6 6-6',
   play: 'm7 4 12 8-12 8Z',
   stop: 'M6 6h12v12H6Z',
-  brush: 'M9 13C12 8 17 3 20 2q2-.4 1.4 1.5C20 7 15 12 11 15M9 13q-5-1-5 4 0 2-2 4 8 .3 9-6ZM13 8l3 3',
+  paper: 'M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h5',
+  water: 'M12 2C10 6 5 10 5 14a7 7 0 1 0 14 0c0-4-5-8-7-12ZM8.5 14a3.5 3.5 0 0 0 3.5 3.5',
   grid: 'M3 3h18v18H3ZM12 3v18M3 12h18M3 3l18 18M21 3 3 21',
   eye: 'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   hidden: 'M2 2l20 20M10 5q6-1 12 7l-3 4M6 7l-4 5q6 9 14 6m-7-8a3.5 3.5 0 0 0 5 5',

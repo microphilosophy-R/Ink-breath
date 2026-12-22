@@ -1,4 +1,5 @@
 import type { Model } from './model.ts'
+import type { BrushKey } from './presets.ts'
 
 type Language = 'en' | 'zh-CN'
 const preference = 'ink-and-breath.language'
@@ -15,6 +16,16 @@ export function t(english: string, chinese: string) {
 
 export function brushName(model: Model) {
   return t(model, model === 'Natural' ? '自然笔' : '仿真笔')
+}
+
+export function penName(key: BrushKey) {
+  switch (key) {
+    case 'natural': return t('Natural', '自然')
+    case 'regular': return t('Regular', '楷书')
+    case 'clerical': return t('Clerical', '隶书')
+    case 'running': return t('Running', '行书')
+    case 'physical': return t('Physical', '仿真')
+  }
 }
 
 export function setupLanguage(button: HTMLButtonElement, refresh: () => void) {
