@@ -11,7 +11,7 @@
   <body>
     <div class="landscape"></div>
     <header>
-      <div class="brand" data-zh="墨韵"><img src="/seal.svg" alt="" width="36" height="40" />Ink &amp; Breath
+      <div class="brand" data-zh="墨韵"><img src="/seal.svg" alt="" width="40" height="40" />Ink &amp; Breath
         <button id="offline-status" aria-haspopup="dialog" aria-controls="instructions" hidden>
           <i></i><span aria-live="polite"></span>
         </button>
@@ -35,12 +35,17 @@
       <section class="details" aria-label="Practice settings" data-zh-label="练习设置">
         <div id="lesson">
           <div class="eyebrow" data-zh="例字">Character <span id="index">01 / 06</span></div>
-          <h1 id="title">Eternity</h1>
-          <div class="reading"><span id="glyph" lang="zh-CN">永</span><em id="pinyin">Yǒng</em><span class="dot"></span><span id="count">5 strokes</span></div>
+          <div class="lesson-nav">
+            <button id="previous" aria-label="Previous character" title="Previous character" data-zh-label="上一个字"><i data-icon="left"></i></button>
+            <div aria-live="polite" aria-atomic="true">
+              <h1 id="title">Eternity</h1>
+              <div class="reading"><span id="glyph" lang="zh-CN">永</span><em id="pinyin">Yǒng</em><span class="dot"></span><span id="count">5 strokes</span></div>
+            </div>
+            <button id="next" aria-label="Next character" title="Next character" data-zh-label="下一个字"><i data-icon="right"></i></button>
+          </div>
           <div class="lesson-controls">
-            <button id="previous" class="circle" aria-label="Previous character" title="Previous character" data-zh-label="上一个字"><i data-icon="left"></i></button>
-            <button id="next" class="circle" aria-label="Next character" title="Next character" data-zh-label="下一个字"><i data-icon="right"></i></button>
             <button id="watch" title="Watch stroke order"><i data-icon="play"></i><span>Watch</span></button>
+            <button id="invite" aria-haspopup="dialog" aria-controls="invite-dialog" aria-label="Invite a friend" title="Invite a friend" data-zh-label="邀写一字"><i data-icon="share"></i><span data-zh="邀写">Invite</span></button>
           </div>
         </div>
         <div id="free-info" hidden>
@@ -211,6 +216,24 @@
       </div>
     </dialog>
     <div id="export-status" role="status" hidden></div>
+    <dialog id="invite-dialog" aria-labelledby="invite-title" aria-describedby="invite-note">
+      <button id="invite-close" aria-label="Close" title="Close" data-zh-label="关闭"><i data-icon="close"></i></button>
+      <div class="eyebrow" data-zh="邀写一字">Invite a friend</div>
+      <div class="invite-preview">
+        <canvas id="invite-guide" width="240" height="240" aria-hidden="true"></canvas>
+        <div>
+          <h2 id="invite-title"></h2>
+          <p id="invite-brush"></p>
+        </div>
+      </div>
+      <p id="invite-note" data-zh="朋友点开链接，就能在自己的纸上用同一支笔练这个字。你的笔迹留在本机。">Your friend opens the same character and brush on their own sheet. Your handwriting stays on your device.</p>
+      <textarea id="invite-link" rows="3" readonly hidden aria-label="Practice link" data-zh-label="练字链接"></textarea>
+      <div class="invite-actions">
+        <button id="invite-copy" autofocus><i data-icon="copy"></i><span data-zh="复制链接">Copy link</span></button>
+        <button id="invite-share" hidden><i data-icon="share"></i><span data-zh="分享">Share</span></button>
+      </div>
+      <p id="invite-status" role="status"></p>
+    </dialog>
     <dialog id="wiki-dialog" aria-labelledby="wiki-title">
       <div class="wiki-bar">
         <button id="wiki-close" data-zh="返回书桌" autofocus><i data-icon="left"></i>Back to desk</button>

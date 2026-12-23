@@ -6,21 +6,19 @@ Each pair shows a historical detail on the left and a brush study on the right. 
 
 Images from the [Tokyo National Museum via Shuge](https://www.shuge.org/view/song_ta_duo_bao_ta_bei/) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)), [University of Tokyo General Library](https://da.dl.itc.u-tokyo.ac.jp/portal/assets/387b7d37-6cae-7fb2-0de7-83eaf8b563e3) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:LantingXu.jpg). The views crop and scale the photographs. [Image credits, usage terms and original files](style-assets/README.md).
 
-## Compare the assistance
+## Follow a stroke · 看笔路
 
-Open **Wiki** in the web desk. Choose **All nine** for the full sheet or select a character and enlarge any pair. **Stroke paths** marks each start in red. Scroll to the field notes to find the character on its page. Select **Practice** under a pair to try that character and style, or **Back to desk** to resume your sheet unchanged.
+Open **Wiki** on the web desk and choose **山**, **人** or **水**. Compare the same character in Regular, Clerical and Running script. Tap **Show path** on a brush study. Red dots mark where each stroke starts and the lines show how it travels. Tap **Hide path** to see the ink alone. You can also enlarge a pair and use the same control there.
 
-在网页版打开「书法图鉴」。点「九组对照」浏览全表，或选一个字，逐组放大。打开「笔画路径」看起笔和行笔，再到「读帖笔记」里看这个字在碑帖中的位置。点对照图下方的「临写隶书」等按钮，就能用相应的书体练习这个字。点「返回书桌」可继续原来的练习。
+Scroll down to find the character in its original passage. Choose **Practice Clerical** under a pair to write with that guide and brush, or **Back to desk** to resume your sheet.
+
+在网页版打开「书法图鉴」，选「山」「人」或「水」，对照同一个字的楷书、隶书和行书。点示范图上的「显示笔路」，从红点起，顺着线看每一笔怎么走。点「隐藏笔路」再看墨迹。放大对照图后也可以这样看。
+
+往下读，可以看到这个字在碑帖中的位置。点对照图下方的「临写隶书」就能用隶书笔练这个字。点「返回书桌」可继续原来的练习。
+
+The [practice paths](../src/studies.ts) illustrate one way to write each form. A still image leaves the original stroke order, pressure and speed uncertain. See the [study archive](style-assets/README.md#study-archive) for earlier brush experiments.
 
 For offline use, `npm run standalone` creates the combined desk and wiki at `output/ink_breath.html`. For the wiki alone, run `npm run wiki` and open `output/calligraphy-wiki.html`.
-
-| View | What changes | What to check |
-| --- | --- | --- |
-| [First study](style-assets/first.png) | The previous comparison at 100% assistance, saved from the original canvases | The three versions of 山 have almost the same silhouette. |
-| [Brush only](style-assets/brush.png) | The same [lesson gesture](../src/lessons.ts) and speed across all three scripts, with different contact width and tip shape | Compare the weight of the three uprights and the taper at each exit. |
-| [Guided study](style-assets/guided.png) | The same new brushes follow nine hand-authored practice paths | Look for the fork in clerical 山, the shortened left leg of clerical 人 and the compact centre of running 水. |
-
-Both new views use the desk’s [Natural simulation](../src/brush.ts), [style profiles](../src/styleBrush.ts) and [bristle renderer](../src/ink.ts). The [guided studies](../src/studies.ts) illustrate one way to produce the shapes in the scans. A still image leaves the actual order, pressure and speed uncertain.
 
 ## How to begin
 

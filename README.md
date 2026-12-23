@@ -1,62 +1,140 @@
 # 墨韵 · Ink & Breath
 
-Ink & Breath is a local Chinese calligraphy desk for mouse, finger and pen. Practice six characters, write freely or compare the same gesture across five brushes. The desk uses TypeScript, Pointer Events, Canvas 2D and Web Audio. It loads its assets locally and sends no handwriting to a server.
+**[Write · 写一笔](https://microphilosophy-r.github.io/Ink-breath/)** · [Offline HTML](https://github.com/microphilosophy-R/Ink-breath/releases/latest/download/ink_breath.html) · [Android](https://github.com/microphilosophy-R/Ink-breath/releases/latest)
 
-## Install on iPhone and iPad · 安装到主屏幕
+Take a quiet minute for Chinese calligraphy. Use a finger, a pen or a mouse to write the dot at the top of **永**.
 
-Open [Ink & Breath](https://microphilosophy-r.github.io/Ink-breath/) in Safari. Tap **Share → Add to Home Screen**, enable **Open as Web App** if shown and tap **Add**. Open the new 永 icon once **while online**. Wait for **Ready offline** beneath the title before disconnecting. The desk, three styles, all six lessons and the illustrated wiki work offline.
+给自己留一分钟，用手指、触控笔或鼠标，慢慢写下「永」字的第一点。
 
-Tap **Save PNG** to keep a drawing before closing. The app stores the lessons locally and keeps your strokes only for the session. If you clear website data, open the icon online again to restore the offline files.
+[![Ink & Breath in Free write. 山 in Regular and 水 in Running share a sheet with a red 静 seal. Five brushes hang beside the paper.](docs/desk.png)](https://microphilosophy-r.github.io/Ink-breath/)
 
-用 Safari 打开[墨韵](https://microphilosophy-r.github.io/Ink-breath/)，选择「分享」→「添加到主屏幕」。如有「作为网页 App 打开」选项，请开启，再点「添加」。首次从主屏幕点「永」字图标打开时，请保持联网，直至标题下方显示「可离线书写」。三种书体、六个例字和书法图鉴均可离线使用。退出前请把作品保存为 PNG。清除网站数据后，请重新联网打开一次。
+In **Free write**, try 山 (mountain) in **Regular** and 水 (water) in **Running**. Together they mean *landscape*. Tap **Place seal** and choose a spot in the white space. [See the finished PNG](docs/shanshui.png).
 
-## Single-file web edition · 单文件网页版
+在「自由书写」里，用楷书写「山」，换支行书笔添个「水」。点「钤印」，在留白处落一方印，一幅[山水](docs/shanshui.png)就写好了。
 
-[Download ink_breath.html / 下载离线网页版](https://github.com/microphilosophy-R/Ink-breath/releases/latest/download/ink_breath.html) and open it in your browser. The file includes the writing desk and the illustrated wiki. In **Practice** or **Free write**, pick a brush from the rack to try Regular, Clerical and Running on the same sheet. The [wiki images](docs/style-assets/README.md) include material licensed for noncommercial use.
+## First stroke · 第一笔
 
-下载后用浏览器打开 `ink_breath.html`，即可离线书写和查阅书法图鉴。图鉴中部分图片仅限非商业使用。
+1. **Watch · 演示**　Open **Practice** and tap ▶ to see the five strokes of **永** (*yǒng*, eternity). Try just the first dot. The guide fades as you touch the paper.
+2. **Try a line · 写一横**　With **Natural**, start slowly and speed up as you move to the right. Notice where the ink narrows. **Undo** lets you try again.
+3. **Change brushes · 换支笔**　Pick **Regular 楷书**, **Clerical 隶书** or **Running 行书** directly from the rack. The guide and demonstration follow the brush. Earlier marks stay as you drew them.
 
-在「临帖」或「自由书写」中，直接从笔架选笔。笔架在电脑上位于纸张右侧，在手机上位于纸张下方。自然、楷书、隶书、行书和仿真五支笔可以在同一张纸上混用。
+在「临帖」里点 ▶ 看一遍笔顺，先试着写「永」的第一点。再用「自然」写一横，先慢后快，看看笔画从哪里开始变细。想换书体，直接点笔架上的「楷书」「隶书」或「行书」。范字和演示会跟着换，已经写好的笔画会留下来。
 
-「试笔」默认展示五张试纸。在任一张纸上写一笔，就能比较各支笔沿同一轨迹写出的效果。点试纸上的笔名调笔，回到书桌后继续用这支笔。打开「对比用笔」可勾选要显示的笔，当前笔始终保留。每支笔在本次使用中单独保留设置。
+The rack sits to the right of the paper on desktop and below it on a portrait phone. Tap **中文** or **EN** to switch languages. The desk remembers your choice and keeps your strokes in place.
 
-进入「试笔」会带入上一笔，还没写过时显示示例。在试纸下方可回放当前笔画、切换到示例或上一笔，也可以从「永字八法」中选取「永」的一笔。切换试写内容会保留各支笔的设置。
+电脑上的笔架在纸张右侧，手机竖屏时在纸张下方。点右上角的 **中文** 或 **EN** 切换语言，笔迹会保留。
 
-使用自然、楷书、隶书或行书时，勾选「显示无辅助对照」可查看关闭辅助后的笔迹。将「笔法辅助」调到 0% 才能手动选择随手势、尖锋或平锋。重新开启辅助后，起收笔随笔法和手势变化。
+> **Save before you close or reload.** Sheets last for one session. Tap **Save PNG** (the download arrow) to keep your ink and seals without the grid or guide. Your writing stays on your device unless you choose to share it.
+>
+> **关闭或刷新前，记得点下载箭头保存为 PNG 图片。** 纸面不会自动保存。图片里只留墨迹和印章，不带米字格和范字。是否分享，由你决定。
 
-### 仿真笔的两步写法
+## Invite a friend · 邀写一字
 
-从笔架选「仿真」。在「试笔」里，先点「仿真」的笔名，就能在任一张试纸上用两步写法。每笔都从「落笔力度」设定的轻重开始，默认 50% 为中等力度，2% 为笔尖轻触，100% 为重按。提到 0% 时离纸。
+“Want to try [月 (*moon*) in Running script](https://microphilosophy-r.github.io/Ink-breath/#practice=%E6%9C%88&brush=running)?” In **Practice**, use the arrows beside the title to choose a character. Pick a brush, then tap **Invite** beside **Watch**. Preview the guide and choose **Copy link** or **Share** where available.
 
-1. **画轨迹**　按自己的节奏写一横，松手后纸上只留一条虚线，还没落墨。
-2. **沿线运笔**　按住下表中任一屏幕按钮或对应按键，毛笔才会沿线前进。轻点可以只走一小步。松开后笔尖停在原处，力度也保持不变，想好下一步再继续。
+The link opens the web desk with the same character and brush, even when sent from the single-file edition or Android app. Those two choices are all the link contains. Your handwriting stays on your device. Each of you can write on your own sheet whenever you like, without an account.
 
-| 屏幕按钮 | 键盘 | 沿线前进时的变化 |
+「有空也用[行书写个『月』](https://microphilosophy-r.github.io/Ink-breath/#practice=%E6%9C%88&brush=running)吧？」在「临帖」里用左右箭头挑一个字，选好笔，点「演示」旁的「邀写」。看一眼范字，点「复制链接」发给朋友。设备支持时，也可以直接点「分享」。
+
+从单文件版或安卓版发出的链接也会打开网页版。朋友点开就能用同一支笔练同一个字。链接只带例字和用笔，你的笔迹留在自己的设备上。两个人各有一张纸，不用注册，什么时候有空就什么时候写。
+
+## At the desk · 书桌上还有什么
+
+| Try | A small experiment |
+| --- | --- |
+| **Practice · 临帖** | Use the arrows to explore **永 水 山 人 心 月**. Hide the guide and leave the grid on, then try the same character from memory. |
+| **Free write · 自由书写** | Switch from Xuan paper to **Water cloth**. The ink fades away over 30 seconds after your last mark. Switch back to find your paper as you left it. |
+| **Brush lab · 试笔** | Draw one horizontal line on any sheet and compare the five endings. Look for the upward flare of Clerical and the fine tip of Running. [See three examples](docs/brush.md#three-styles). |
+| **Wiki · 书法图鉴** | Compare [山, 人 and 水 in three scripts](docs/calligraphy-styles.md). Tap **Show path** on a brush study, even when enlarged. Try **Practice Clerical** under the pair or **Back to desk** to resume your page. Available on the web and in the offline HTML file. |
+
+用左右箭头切换六个例字，关掉范字试着默写。想随手练几笔，可以换成水写布，最后一笔落下后，整页墨迹会在 30 秒内淡去。网页版的「书法图鉴」可以对照山、人、水的三种写法。点示范图上的「显示笔路」看起笔和行笔，放大后也能看。点「临写隶书」就能接着练。
+
+<details>
+<summary><strong>Ink, sound and shortcuts · 蘸墨、音效与快捷键</strong></summary>
+
+- Hold the inkstone or **Space** to refill when no traced path is waiting. As the brush dries, the hairs separate and leave white streaks (飞白).
+- Brush sound starts on. The sound button also controls **Watch** and lab replays. On Android, adjust the media volume.
+- Use **← / →** to change characters. **Ctrl / Cmd + Z** undoes a mark or a fresh sheet. Add **Shift** to redo. **Esc** cancels a pending seal or demonstration.
+- The web wiki opens on the current character when it covers that lesson. Reading pauses the fading of the active water cloth sheet.
+- On supported touch devices, **Save PNG** on the hosted desk opens the system share sheet so you can save the image.
+
+长按砚台蘸墨，墨少时可以试试写出飞白。右上角的音效按钮也控制演示和回放。点「撤销」可以找回刚换掉的纸。打开书法图鉴阅读时，当前水写布上的墨迹会暂停消退。在支持分享的触屏设备上，网页版会打开系统分享菜单，供你保存图片。
+
+</details>
+
+<details>
+<summary><strong>Tune a brush · 试笔与调笔</strong></summary>
+
+**Brush lab** opens with your last stroke or an example. Replay it, draw on any sheet, or choose a stroke of 永. Open **Brushes** to choose the comparisons. The active brush stays visible. The lab leaves the desk’s ink supply alone.
+
+Select a brush name to tune it and take it back to the desk. Each brush keeps its own settings for the session. **Reset brush** restores only that brush.
+
+- All five start at size 56 and 25% **Smoothness**. **Sharp** keeps tighter turns. **Smooth** rounds them.
+- The four speed-sensitive brushes start at 50% **Speed response**. Move toward **Direct** for quicker width changes or **Gradual** for gentler transitions.
+- **Calligraphic assistance** starts at 50% for Natural and 100% for the three script brushes. **Show unassisted** adds a 0% comparison. To pick **Gesture**, **Pointed** or **Flat** under **Stroke ends**, set assistance to 0%. Turn it back up for automatic ends.
+
+进入「试笔」会带入上一笔，还没写过时显示示例。任选一张试纸写一笔，就能比较五支笔的效果。下方可以回放、切换到示例或上一笔，也可以从「永字八法」里选一笔。「对比用笔」可以挑选要显示的笔，当前笔始终保留。
+
+点试纸上的笔名调笔，回到书桌后继续用这支笔。每支笔在本次使用中单独保留设置。勾选「显示无辅助对照」可以比较关闭辅助后的笔迹。将「笔法辅助」调到 0% 后，可手动选择随手势、尖锋或平锋。重新开启辅助后，起收笔随笔法和手势变化。
+
+</details>
+
+<details>
+<summary><strong>Try the Physical brush · 仿真笔的两步写法</strong></summary>
+
+Select **Physical** on the rack, or tap its name in **Brush lab**. Trace a horizontal line and release. The dashed path shows where the brush will go. Hold a button or key to move, tap for a small step, or release to pause without changing pressure.
+
+从笔架选「仿真」，在「试笔」里则先点「仿真」的笔名。先画一横，松手后只留下虚线。再按住按钮沿线运笔，轻点走一小步，松开就停，力度保持不变。
+
+| Button · 按钮 | Key · 按键 | While moving · 沿线运笔 |
 | --- | --- | --- |
-| 提笔 | **D** | 逐渐减轻力度 |
-| 行笔 | **空格** | 保持当前力度 |
-| 下压 | **F** | 逐渐加重力度 |
+| Lift · 提笔 | **D** | Reduce pressure · 逐渐减轻力度 |
+| Advance · 行笔 | **Space** | Keep pressure steady · 保持力度 |
+| Press · 下压 | **F** | Increase pressure · 逐渐加重力度 |
 
-试着按住「行笔」走到横画末段，松手观察，再轻点几次「提笔」缓缓收锋。从重按提到离纸需要 2 秒，从默认力度提到离纸需要 1 秒。即使轨迹很短，走完全程也至少有 3.6 秒的操作时间。中途暂停不限时，回放会跳过等待。
+Hold **Advance** until you near the end, then tap **Lift** a few times to taper the line. The stroke ends when the brush lifts clear or reaches the end. Until then, **Retry** keeps the path and **Cancel** or **Esc** discards it.
 
-笔尖离纸或走到终点时自动收笔。收笔前，点「重来」可沿原轨迹再试，点「取消」或按 **Esc** 可放弃这一笔。书桌上没有待写轨迹时，按住空格仍可蘸墨。
+**Starting pressure** in the lab ranges from 2% to 100%. Lifting clear takes one second from the 50% default or two seconds from full pressure. Even a short path allows at least 3.6 seconds of travel. Replay skips pauses.
 
-## Android · 安卓版
+按住「行笔」走到横画末段，松手看看，再轻点几次「提笔」慢慢收锋。提到离纸或走到终点时自动收笔。收笔前点「重来」可沿原路再试，点「取消」或按 **Esc** 放弃这一笔。
 
-[Download the signed APK / 下载签名安装包](https://github.com/microphilosophy-R/Ink-breath/releases/latest) for Android 10 or newer with an up-to-date Android System WebView. Choose the `.apk` asset on the release page. The accompanying `.sha256` file lets you check the download.
+「落笔力度」从 2% 的笔尖轻触到 100% 的重按，默认 50%。从默认力度提到离纸需要 1 秒，从重按提到离纸需要 2 秒。即使轨迹很短，走完全程也至少有 3.6 秒的操作时间。中途暂停不限时，回放会跳过等待。
 
-Tap **中文** or **EN** in the header to switch languages while writing. The desk follows the device language on first use and remembers your choice. Drawings last for the session. Tap **Save PNG** to keep a copy in **Pictures / Ink & Breath** before closing the app. All lessons and drawing tools work offline. The Android package requests no permissions.
+</details>
 
-墨韵支持 Android 10 及以上版本。请在发布页下载 `.apk` 文件并安装，保持 Android 系统 WebView 为最新版本。应用可离线使用，无需注册。首次打开时，界面会根据系统语言显示简体中文或英文。点击右上角的 **中文** 或 **EN** 即可切换，当前笔迹会保留。安卓浏览器和应用都支持[仿真笔的两步写法](#仿真笔的两步写法)，全程可用触屏操作。退出前请点击工具栏的保存按钮，将作品以 PNG 格式保存到 **图片 / Ink & Breath**。
+## Take the desk offline · 离线书写
+
+### iPhone & iPad
+
+Open [Ink & Breath](https://microphilosophy-r.github.io/Ink-breath/) in Safari. Tap **Share → Add to Home Screen**, enable **Open as Web App** if offered and tap **Add**. Open the new 永 icon while online. Wait for **Ready offline** beneath the title. The six lessons and illustrated wiki are now available offline. After clearing website data, repeat the online launch.
+
+用 Safari 打开[墨韵](https://microphilosophy-r.github.io/Ink-breath/)，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」选项，请开启，再点「添加」。首次从「永」字图标打开时，保持联网，直到标题下方显示「可离线书写」。清除网站数据后，请重新联网打开一次。
+
+### Single file · 单文件网页版
+
+[Download `ink_breath.html` · 下载离线网页版](https://github.com/microphilosophy-R/Ink-breath/releases/latest/download/ink_breath.html) and open it in your browser. The desk and wiki travel together. Some wiki images are for noncommercial use. Check the [image credits and terms](docs/style-assets/README.md) before redistributing the file or site.
+
+下载后用浏览器打开，即可离线书写和查阅图鉴。图鉴中部分图片仅限非商业使用，转发前请查看[图源及使用条款](docs/style-assets/README.md)。
+
+### Android · 安卓版
+
+[Download the signed APK · 下载签名安装包](https://github.com/microphilosophy-R/Ink-breath/releases/latest) for Android 10 or newer. Choose the `.apk` file and use the accompanying `.sha256` to check it. Keep Android System WebView up to date. The app uses the same five brushes as the web desk, works offline and requests no permissions. The wiki is web-only. **Save PNG** writes to **Pictures / Ink & Breath**.
+
+在发布页下载 `.apk` 文件，适用于 Android 10 及以上版本。请保持 Android 系统 WebView 为最新版本。五支笔都能离线使用，和网页版一样，直接点笔换书体。安装包不含书法图鉴。作品保存在「图片 / Ink & Breath」。
+
+<details>
+<summary><strong>See the Android brush rack · 看看手机上的笔架</strong></summary>
 
 <p>
-  <img src="docs/android-zh.png" width="280" alt="墨韵临帖界面，楷书永字练习" />
-  <img src="docs/android-en.png" width="280" alt="Ink &amp; Breath practice desk showing 山 in Running script" />
+  <img src="docs/android-zh.png" width="46%" alt="墨韵临帖界面，纸下的五支笔中选中了楷书，范字为永" />
+  <img src="docs/android-en.png" width="46%" alt="Android practice desk with the Running brush raised below the guide for 山" />
 </p>
 
-The screenshots show the packaged interface at phone size in Chromium. See [Building the Android APK](docs/android.md) for SDK setup, signing and device checks.
+Phone-sized Chromium previews of the Android package’s web assets. See [Building the Android APK](docs/android.md) for SDK setup, signing and device checks.
 
-## Run
+</details>
+
+## Run locally
 
 Use Node.js 24 and npm. Node 22.18 or later in the 22.x line also supports the TypeScript tests.
 
@@ -65,11 +143,15 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. To make a file that can be opened directly from disk, run `npm run standalone` and open `output/ink_breath.html`. It includes the desk, the wiki and their images. You can write and read the wiki offline.
+Open the local address printed by Vite. To take the desk and wiki offline, run `npm run standalone` and open `output/ink_breath.html` in a browser.
+
+<details>
+<summary><strong>Build, test and publish</strong></summary>
 
 | Command | Purpose |
 | --- | --- |
 | `npm test` | Run the brush and sheet regression tests |
+| `npm run typecheck` | Check the TypeScript sources |
 | `npm run compare` | Measure contact widths for the bundled gesture |
 | `npm run wiki` | Build the bilingual, offline [calligraphy wiki](docs/calligraphy-styles.md) in `output/calligraphy-wiki.html` |
 | `npm run build` | Build the desk and its on-demand wiki in `dist/` |
@@ -77,55 +159,23 @@ Open the local address printed by Vite. To make a file that can be opened direct
 | `npm run build:pages` | Build the installable app for `/Ink-breath/` in `output/pages/` |
 | `npm run preview:pages` | Test the installable app at [the local Pages preview](http://127.0.0.1:4178/Ink-breath/) |
 
-The [Pages workflow](.github/workflows/pages.yml) tests and publishes the installable edition from `main`. The offline cache updates after you close the previous version’s open windows. For development, use `npm run dev` to work without the service worker. To test the offline build, open the preview or published address in Playwright CLI and run `playwright-cli run-code --filename tests/pwa.browser.js`.
+For a regular web build, serve `dist/docs/wiki/index.html` alongside the desk. The desk opens the wiki on demand. The Pages build also caches its images during offline setup.
 
-## Calligraphy wiki · 书法图鉴
+The [Pages workflow](.github/workflows/pages.yml) tests and publishes the installable edition from `main`. Close the previous version’s open windows to let the offline cache update. For development, use `npm run dev` to work without the service worker. To test the offline build, open the preview or published address in Playwright CLI and run `playwright-cli run-code --filename tests/pwa.browser.js`.
 
-On the web desk, select **Wiki** beside **Brush lab**. Compare 山, 人 and 水 in regular, clerical and running script. Choose **Practice Clerical** under a comparison to open that character with its clerical guide and brush. **Back to desk** returns to your sheet without changing the style. When studying one of these three characters, the wiki opens on the matching character.
+After building, use Playwright CLI with an open browser session to run `playwright-cli run-code --filename tests/rack.browser.js`. It checks the phone layout, brush selection and pressure controls.
 
-在网页版顶部点「书法图鉴」，对照山、人、水的楷书、隶书和行书。点「返回书桌」继续书写，或点「临写」切换到所选例字。阅读图鉴期间，水写布暂停消退。
+</details>
 
-The web build loads the artwork only when you open the wiki. Include `dist/docs/wiki/index.html` when serving the built site. The wiki contains noncommercial images. Review the [image credits and usage terms](docs/style-assets/README.md) before distributing the site or offline file. The Android package excludes the wiki.
+<details>
+<summary><strong>Repository map</strong></summary>
 
-## Practice
-
-- **Brush sound** is on by default. A dot makes a short rustle. As you write, the sound changes with speed, pressure and ink. The sound button in the header also controls Watch and Brush lab replay. On Android, use the media volume for brush sounds.
-- **Practice** starts with 永. Use **Watch** to see its five strokes in order. The reference fades when you put the brush down. Toggle the grid and guide independently. Left and right arrows change characters.
-- Pick **Natural**, **Regular · 楷书**, **Clerical · 隶书**, **Running · 行书** or **Physical** from the rack on the right. On phones, look below the paper. Switch brushes between strokes to mix styles on one sheet. All six guides and **Watch** follow your choice. Earlier marks keep their settings.
-- **Free write** has its own blank sheet. Drag with the primary mouse button or touch the paper with a finger or pen. With Natural, Regular, Clerical and Running, slow down for a broad line and speed up for a fine line. Lift to finish. [Physical](#try-the-physical-brush) lets you trace a path first, then control pressure separately.
-- **Brush lab** shows all five brushes by default. It opens with your last stroke or an example if you haven't written yet. Draw on any sheet. Use the controls below the sheets to replay the movement or switch between your last stroke, the example and the strokes of 永. Open **Brushes** to choose which sheets to show. The active brush stays visible. The lab leaves the desk's ink supply unchanged.
-- Select a brush name on a sheet to adjust it and use it on the desk. Each brush remembers its settings for the session. **Reset brush** restores just that brush. All five start at size 56 and 25% **Smoothness**. Move toward **Sharp** for tighter turns or **Smooth** for a softer response.
-- **Speed response** starts at 50% for Natural, Regular, Clerical and Running. Move toward **Direct** for quicker width changes when you accelerate or slow down, or **Gradual** for a gentler transition.
-- **Calligraphic assistance** starts at 50% for Natural and 100% for Regular, Clerical and Running. Try the [same horizontal stroke in three styles](docs/brush.md#three-styles). Check **Show unassisted** to add a copy of the active brush at 0% without changing its settings.
-- With assistance on, the brush and your gesture shape both ends. Set assistance to **0%** to choose **Gesture**, **Pointed** or **Flat** under **Stroke ends**. Turning assistance back on restores automatic ends.
-- Hold the inkstone to replenish ink. You can also hold Space at the desk when no traced path is waiting. Use the toolbar to switch surfaces. Xuan paper keeps marks on the current page. Water cloth fades as a group over 30 seconds after the last mark.
-- Try the vermilion seal, undo or redo, and a fresh sheet. Ctrl/Cmd Z undoes a mark or clear. Escape cancels a pending seal or demonstration.
-
-**Save a PNG before closing or reloading.** Pages for each character, Free write and each surface are separate and live in memory for this session. The PNG contains your marks and seals on a plain sheet. The moving brush, grid and reference strokes stay off the export.
-
-## Try the Physical brush
-
-Select **Physical** on the rack. In **Brush lab**, select its name first, then use any comparison sheet. **Starting pressure** in the lab sets each new stroke’s first contact, from a light touch at 2% through medium pressure at 50% (the default) to a full press at 100%.
-
-1. Trace a horizontal line and release. A dashed path appears without using ink.
-2. Hold any of the on-screen buttons below or the matching key to move along the path. Tap for a small step. Release to pause at the current position and pressure for as long as you like.
-
-| On-screen button | Key | While moving |
-| --- | --- | --- |
-| Lift | **D** | Gradually reduce pressure |
-| Advance | **Space** | Keep pressure steady |
-| Press | **F** | Gradually increase pressure |
-
-Hold **Advance** until you near the end of the line, release to look at the stroke, then tap **Lift** a few times to taper the end. Lifting clear takes 2 seconds from full pressure or 1 second from the default. Following even a short path to its end gives you at least 3.6 seconds of active control. Replay skips the time spent waiting between presses.
-
-The stroke ends when the tip leaves the paper or reaches the end of the path. Before it ends, choose **Retry** to try the same path again. Choose **Cancel** or press Esc to discard it.
-
-Repeat the line as the ink runs low. Dry bundles separate more readily and leave white channels (飞白). Refill to bring the hairs together again.
-
-## Repository map
+The desk uses TypeScript, Pointer Events, Canvas 2D and Web Audio.
 
 - [One character, three scripts · 一字三体](docs/calligraphy-styles.md) pairs nine historical details with guided brush studies. [Wiki integration](src/wiki.ts) connects the study page to the desk.
 - [Brush design and experiment](docs/brush.md) explains the two brush models and gives a repeatable comparison.
+- [Brush rack](src/brushControls.ts) connects the five [presets](src/presets.ts) to the desk and lab. [PNG export](src/android.ts) handles downloads, sharing and Android saves.
+- [Practice invitations](src/invite.ts) build and read links using the six lesson characters and five brush names.
 - [Input](src/input.ts) collects positions and times. [Brush](src/brush.ts) simulates Natural and [ink](src/ink.ts) renders the marks.
 - [Pressure controls](src/pressure.ts) let you trace a path and adjust pressure as the brush follows it. [Pressure timing](src/pressureRun.ts) combines the path with your key or button presses.
 - [Calligraphy](src/calligraphy.ts) recognizes routes. [Style profiles](src/styleBrush.ts) shape Natural’s ink footprint for each script.
@@ -133,4 +183,6 @@ Repeat the line as the ink runs low. Dry bundles separate more readily and leave
 - [Lessons](src/lessons.ts) contains original hand-authored gesture paths for 永, 水, 山, 人, 心 and 月. These are practice examples, with separately specified contact radii.
 - [Brush lab](src/lab.ts) reuses the drawing engine and original event stream.
 - [Original prototype](archive/ink_breath.html) preserves the supplied file byte for byte. Its remote dependencies are only used if you open that archive.
-- The mountain wash and writing tools in `public/` were generated for this project. The seal is a local SVG. The character guides, practice marks and audio are rendered in the browser.
+- The mountain wash and writing tools in `public/` were generated for this project. The brand icon is a local SVG. The browser renders the character guides, ink, 静 seal and brush sounds.
+
+</details>

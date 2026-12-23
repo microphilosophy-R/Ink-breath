@@ -18,6 +18,18 @@ async page => {
       })
       await desk.goto(origin + '/index.html')
       const rack = desk.locator('#brush-rack')
+      if (mobile) {
+        // Width-limited paper used to leave a large gap below the mode tabs.
+        for (const [width, height] of [[360, 800], [412, 915], [390, 844]]) {
+          await desk.setViewportSize({ width, height })
+          const tabs = await desk.locator('nav').boundingBox()
+          const lesson = await desk.locator('#lesson').boundingBox()
+          const toolbar = await desk.locator('.toolbar').boundingBox()
+          const gap = lesson.y - (tabs.y + tabs.height)
+          check(gap >= 0 && gap < tabs.height, `Unexpected gap below tabs at ${width}px: ${gap}px`)
+          check(toolbar.y + toolbar.height <= height, `Toolbar clipped at ${width}px`)
+        }
+      }
       const button = key => rack.locator('button[data-brush=' + key + ']')
       const activate = control => mobile ? control.tap() : control.click()
       const phase = name => desk.locator('#pressure-panel[data-phase=' + name + ']').waitFor()

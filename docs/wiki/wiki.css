@@ -1,7 +1,6 @@
 :root {
   --paper: #f7f4eb;
   --text: #242520;
-  --faint: #cdc8bb;
   --muted: #65645b;
   --accent: #a33422;
   --serif: Georgia, 'Times New Roman', 'Songti SC', SimSun, serif;
@@ -21,73 +20,88 @@ a { text-decoration: none }
 a:hover, button:enabled:hover, button[aria-pressed=true] { color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
 .wrap { width: min(1376px,92%); margin: auto }
-header { border-bottom: 1px solid var(--faint) }
-header .wrap, .brand, nav, .intro, .tools, .modes, .choices, .choices button, .paths, .plates h2 {
+header .wrap, .brand, .intro, #title, .choices, .choices button, .paths, .plates h2 {
   display: flex; align-items: center;
 }
-header .wrap, .intro, .tools { justify-content: space-between }
+header .wrap, .intro { justify-content: space-between }
 header .wrap { min-height: 69px }
 .brand { gap: 11px; font: 22px var(--serif); letter-spacing: -.045em }
-.brand span { font: 20px var(--han); color: var(--muted); border-left: 1px solid var(--faint); padding-left: 11px }
-nav { gap: 30px; font-size: 14px }
-#title nav { color: var(--accent); font-size: 13px; gap: clamp(12px,2.4vw,30px) }
-#title nav a { display: inline }
-#title nav .language { padding: 2px 9px; font-size: 13px }
-#title nav :is(a,button):hover { text-decoration: underline; text-underline-offset: 4px }
-#title nav .all { font-weight: 600 }
-#compare:has(#title nav) .intro { padding-block: clamp(16px,2.1vw,32px) }
-.language { border: 1px solid #b2ab99; padding: 4px 13px; font-size: 14px }
-.intro { gap: 15px; padding: clamp(30px,3.6vw,60px) 0 clamp(24px,2.8vw,48px) }
+.brand span { font: 20px var(--han); color: var(--muted) }
+.language { color: var(--accent); font-size: 14px; padding: 5px; min-height: 36px; min-width: 40px }
+.language:hover { text-decoration: underline; text-underline-offset: 4px }
+.intro { gap: 15px; padding: clamp(16px,2vw,30px) 0 clamp(32px,3.5vw,52px) }
+#title { gap: 20px }
 .meta, h4 { color: var(--accent); letter-spacing: .145em; font-size: 12px; font-weight: 600; text-transform: uppercase }
-h1 { font: 400 clamp(38px,4.15vw,66px)/1.1 var(--serif); letter-spacing: -.049em; margin-top: 10px; text-wrap: balance }
+h1 { font: 400 clamp(34px,3.65vw,58px)/1.12 var(--serif); letter-spacing: -.04em; text-wrap: balance }
 :root[lang=zh-Hans] h1 { font-family: var(--han); letter-spacing: .065em }
-.choices { align-self: flex-end }
-.choices button { gap: 8px; text-align: left; padding: 9px clamp(10px,1.25vw,20px); line-height: 1.34; font-size: 13px; border-bottom: 2px solid var(--faint) }
+.choices { flex: none }
+.choices button { gap: 8px; text-align: left; padding: 9px clamp(10px,1.25vw,20px); line-height: 1.34; font-size: 13px; border-bottom: 2px solid transparent }
 .choices span[lang] { font: 38px var(--han) }
 .choices i { display: block; font: italic 16px var(--serif) }
-.choices [aria-pressed=true] { border-color: var(--accent); background: #a3342209 }
-.tools { border-top: 1px solid var(--text); border-bottom: 1px solid var(--faint); font-size: 14px }
-.modes { gap: 28px }
-.modes button { padding: 13px 0 11px; border-bottom: 2px solid transparent }
-.modes button[aria-pressed=true] { border-color: var(--accent); font-weight: 600 }
-.paths { gap: 9px; padding: 10px 0 }
-.paths[aria-pressed=true] { text-decoration: underline; text-underline-offset: 4px }
+.choices [aria-pressed=true] { border-color: var(--accent) }
 .plates, .sources { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(20px,2.8vw,52px) }
-.plates { padding: 24px 0 22px }
 .plates article, .finding { display: flex; flex-direction: column }
 .plates h2, #zoomtitle { font: 400 clamp(23px,2.05vw,34px)/1 var(--serif); letter-spacing: -.035em; margin-bottom: 18px }
 .plates h2 span, #zoomtitle span { font: 1.18em var(--han); margin-right: 10px }
 h2 sup { margin-right: 10px; color: var(--accent); font: 12px/1.3 var(--serif); align-self: flex-start; letter-spacing: 0 }
 h2 i { font: italic 16px var(--serif); color: var(--muted); letter-spacing: 0; margin-left: auto }
-.enlarge { width: 100%; cursor: zoom-in }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5px }
+.pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5px; container-type: inline-size }
+.enlarge { position: absolute; inset: 0; z-index: 1; cursor: zoom-in }
+.study { position: relative }
+.paths {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 42%);
+  white-space: nowrap;
+  gap: 6px;
+  padding: 0 11px;
+  min-height: 34px;
+  background: #fffdf7;
+  color: var(--accent);
+  border: 1px solid #cdb6a4;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 2px 5px #38210e0a;
+}
+.paths:enabled:hover { border-color: var(--accent) }
+.paths[aria-pressed=true], .paths[aria-pressed=true]:hover { background: var(--accent); border-color: var(--accent); color: #fffdf7 }
+@container (max-width: 305px) {
+  .paths { gap: 4px; min-height: 30px; font-size: 12px; padding-inline: 8px }
+  .paths svg { width: 16px }
+}
+@container (max-width: 229px) {
+  .paths svg { display: none }
+}
 canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 }
-.ink canvas { background: #fffdf7; border: 1px solid #dcd6c7 }
+.ink canvas { background: #fffdf7 }
 .art canvas { background: #ede8da }
-.enlarge:hover canvas { outline: 1px solid var(--accent); outline-offset: 1px }
-small { display: block; font: 500 11px/1.2 'Segoe UI', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); text-align: center; padding: 10px 0 }
+.pair:has(.enlarge:hover) canvas { outline: 1px solid var(--accent); outline-offset: 1px }
+small { display: block; font: 500 11px/1.2 'Segoe UI', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); text-align: center; padding: 23px 0 10px }
 .ink small { color: var(--accent) }
 .finding { padding-top: 11px; flex: 1; align-items: start }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: auto }
 .actions a { margin-block: auto; padding-block: 8px }
-.actions button { border: 1px solid var(--accent); color: var(--accent); font-size: 13px; padding: 8px 12px; font-weight: 500 }
+.actions button { background: #a3342210; color: var(--accent); border-radius: 5px; font-size: 13px; padding: 9px 12px; font-weight: 500 }
 .actions button:enabled:hover { background: var(--accent); color: var(--paper) }
 h3 { font: 400 clamp(21px,1.7vw,28px)/1.22 var(--serif); letter-spacing: -.025em; margin-bottom: 7px }
 .finding p, #details p { font-size: 15px; margin-bottom: 14px }
 .finding a, footer a { color: var(--accent); font-size: 14px; margin-top: auto }
 .finding a:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px }
 .method, .process, .muted, figcaption, .preface { color: var(--muted) }
-.method { padding: 14px 0; border-block: 1px solid var(--faint); font-size: 14px }
+.method { margin-top: 24px; font-size: 14px }
 #notes, #sources { padding: clamp(46px,5vw,85px) 0 0 }
 .section { font: 400 clamp(35px,3.2vw,50px)/1.2 var(--serif); letter-spacing: -.04em }
-.preface { max-width: 75ch; margin: 13px 0 28px }
-#notes article { display: grid; grid-template-columns: 22% 1fr 1fr; gap: 5%; padding: 34px 0; border-top: 1px solid var(--faint) }
-#notes article:last-child { border-bottom: 1px solid var(--faint) }
+.preface { max-width: 75ch; margin: 13px 0 36px }
+#notes article { display: grid; grid-template-columns: 22% 1fr 1fr; gap: 5% }
+#notes article + article { margin-top: clamp(44px,4vw,64px) }
 figcaption { font-size: 13px; margin-top: 8px }
 .phrase { display: inline-block; font: 18px var(--han); color: var(--text) }
 .phrase b { color: var(--accent) }
 #notes h3 { font-size: clamp(27px,2.55vw,42px); margin: 15px 0 12px }
-.term { font: italic 17px/1.5 var(--serif); border-left: 2px solid var(--accent); margin-top: 16px; padding-left: 12px }
+.term { font: italic 17px/1.5 var(--serif); color: var(--accent); margin-top: 16px }
 .review h4 { margin: 0 0 6px }
 .review p + h4 { margin-top: 22px }
 .sources { margin: 26px 0 }
@@ -103,19 +117,7 @@ dialog::backdrop { background: #201d18ac }
 #details h3 { margin-top: 9px }
 .close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; font: 30px var(--serif) }
 body:has(dialog[open]) { overflow: hidden }
-.term, .choices i, h2 i, .atlas i { font-family: 'Times New Roman','Segoe UI',serif }
-.overview { width: min(1080px,96vw) }
-.overview #zoomtitle { margin-top: 11px }
-.atlas { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 3%; text-align: center }
-.atlas h3 { border-top: 1px solid var(--faint); padding-top: 15px; font-size: clamp(16px,2vw,23px) }
-.atlas h3 span { font-family: var(--han) }
-.atlas i { color: var(--muted); font-size: 16px; margin-left: 2px }
-.atlas button { display: block; width: 100%; margin-bottom: 6px }
-.atlas button:hover { outline: 2px solid var(--accent) }
-.atlas small { display: none }
-.legend { display: grid; grid-template-columns: 1fr 1fr; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; margin: 8px 0; color: var(--muted) }
-.legend span + span { color: var(--accent) }
-.atlas p { font-family: var(--serif) }
+.term, .choices i, h2 i { font-family: 'Times New Roman','Segoe UI',serif }
 @media (max-width: 1050px) {
   .wrap { width: 94% }
   .choices button { padding-inline: 9px }
@@ -126,7 +128,8 @@ body:has(dialog[open]) { overflow: hidden }
   #notes p { font-size: 15px }
 }
 @media (max-width: 835px) {
-  .intro { flex-direction: column; align-items: flex-start; gap: 17px; padding: 23px 0 }
+  #title { width: 100%; justify-content: space-between; gap: 6px }
+  .intro { flex-direction: column; align-items: flex-start; gap: 16px; padding: 16px 0 32px }
   .choices { align-self: stretch }
   .choices button { flex: 1; justify-content: center }
   .plates, .sources { gap: 14px }
@@ -143,42 +146,29 @@ body:has(dialog[open]) { overflow: hidden }
   header .wrap { min-height: 56px }
   .brand { font-size: 19px; gap: 7px }
   .brand img { width: 25px; height: auto }
-  .brand span, nav a { display: none }
-  nav { gap: 15px; font-size: 13px }
-  .language { padding: 5px 9px }
-  h1 { font-size: clamp(28px,7.8vw,42px) }
+  .brand span { display: none }
+  h1 { font-size: clamp(25px,7.6vw,42px) }
+  #title:has(.language) h1 { font-size: clamp(22px,6.7vw,42px) }
   .choices button { font-size: 12px; padding: 7px 3px; gap: 5px }
   .choices span[lang] { font-size: 31px }
   .choices i { font-size: 14px }
-  .tools { font-size: 13px; flex-wrap: wrap; gap: 0 8px }
-  .modes { gap: clamp(12px,3.8vw,24px) }
-  .paths svg { display: none }
   .plates, .sources { grid-template-columns: 1fr; gap: 23px }
-  .plates { padding-top: 17px }
+  .plates { gap: 40px }
   .plates h2 { font-size: 25px; margin-bottom: 11px }
   h2 sup { display: block }
   h2 i { width: auto; font-size: 16px }
-  .plates article + article { border-top: 1px solid var(--faint); padding-top: 19px }
   .finding { padding-top: 4px }
   .finding p { margin-bottom: 8px }
   .finding a { font-size: 14px }
   .method { font-size: 13px }
-  #notes article { grid-template-columns: 1fr; padding: 24px 0; gap: 20px }
+  #notes article { grid-template-columns: 1fr; gap: 20px }
   #notes h3 { margin: 5px 0 9px }
   figure { grid-row: auto }
   figure canvas { max-width: 360px }
   #zoomtitle i { display: none }
   #details p { font-size: 14px }
-  .atlas i, .atlas h3 span { display: none }
-  .atlas .pair { gap: 2px }
-  .legend { font-size: 10px; text-transform: none; letter-spacing: 0 }
-  .overview #details { padding: 20px 10px 0 }
-  .overview #zoomtitle { font-size: 20px }
-  #details .atlas p { font-size: 12px }
 }
 @media (max-width: 389px) {
-  .tools { font-size: 12px }
-  .modes { gap: 11px }
   .choices span[lang] { font-size: 25px }
   .choices button { font-size: 11px }
 }

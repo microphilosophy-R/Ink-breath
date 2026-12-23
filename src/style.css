@@ -72,7 +72,7 @@ header {
   padding: 0 3.6vw;
 }
 .brand { display: flex; align-items: center; gap: 13px; font: 500 28px/1 var(--serif); letter-spacing: -.8px }
-.brand img { width: 37px; height: auto }
+.brand img { width: 42px; height: auto }
 .brand:has(#offline-status:not([hidden])) {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -145,14 +145,37 @@ html:lang(zh) #hint { font-style: normal }
 .eyebrow::before { content: ''; width: 23px; height: 1px; background: currentColor }
 #index { font-weight: 500; letter-spacing: .09em }
 h1, h2 { font: 400 clamp(40px, 3.6vw, 67px)/1.14 var(--serif); margin: 19px 0 10px; letter-spacing: -.038em }
-.reading { display: flex; gap: 11px; align-items: center; color: var(--soft); font-size: 14px }
+.reading { display: flex; gap: 11px; align-items: center; justify-content: center; white-space: nowrap; color: var(--soft); font-size: 14px }
 #glyph { font: 24px/1.2 KaiTi, STKaiti, 'Noto Serif SC', serif; color: #3b3932 }
 #pinyin { font: italic 19px 'Times New Roman', 'Palatino Linotype', serif }
 .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor }
-.lesson-controls { display: flex; align-items: center; gap: 11px; margin-top: 31px }
-.circle { border: 1px solid #544c373f; border-radius: 50%; width: 38px; height: 38px; background: #fffffc30 }
-.circle:hover { border-color: currentColor }
-#watch { margin-left: 10px; color: var(--red); font-size: 14px; font-weight: 500; gap: 6px; height: 36px }
+#lesson { width: clamp(208px, 22vw, 350px) }
+#lesson .eyebrow { justify-content: center }
+#lesson .eyebrow::before { display: none }
+.lesson-nav {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  text-align: center;
+}
+.lesson-nav button { min-height: 44px; border-radius: 24px; color: var(--soft) }
+.lesson-nav button:hover { background: #5c4b2d0b }
+.lesson-nav svg { width: 23px; height: 23px }
+#title { font-size: clamp(32px, 3.35vw, 64px); margin: 14px 0 6px }
+.lesson-controls { display: flex; justify-content: center; gap: 10px; margin-top: 25px }
+.lesson-controls button, .invite-actions button {
+  min-height: 42px;
+  min-width: 92px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #fffdf580;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 6px;
+}
+.lesson-controls button:hover, .invite-actions button:hover { border-color: currentColor }
+#watch { background: #ac34220a; border-color: #a83c2859; color: var(--red) }
+#invite svg { width: 17px; height: 17px }
 #watch svg, .lab-actions svg { width: 16px; height: 16px }
 #free-info p { color: var(--soft); margin: 14px 0; line-height: 1.8; width: min(20vw, 225px); text-wrap: balance }
 .paper {
@@ -372,6 +395,39 @@ body:has(#brush-follower:not([hidden])) #brush-rack [aria-pressed=true] .shaft {
 #surface { font-weight: 500 }
 dialog { padding: clamp(24px, 4vw, 38px); padding-right: 56px; width: min(460px, 92vw); max-height: 92dvh; overflow: auto; overscroll-behavior: contain; color: inherit }
 dialog::backdrop { background: #2620174a; backdrop-filter: blur(4px) }
+#invite-dialog { width: min(418px, 92vw); padding: clamp(20px, 5vw, 32px) }
+#invite-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px }
+.invite-preview { display: flex; gap: 18px; align-items: center; margin: 22px 0 15px }
+#invite-guide {
+  width: clamp(68px, 20vw, 88px);
+  height: auto;
+  padding: 5px;
+  background: #fffdf7;
+  box-shadow: inset 0 0 0 1px #b6635059, 0 3px 10px #52492f0e;
+}
+#invite-title { margin: 0; font-size: clamp(23px, 6vw, 32px) }
+#invite-brush { margin: 5px 0 0; color: var(--red) }
+#invite-link {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #544c3706;
+  overflow-wrap: anywhere;
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.invite-actions { display: flex; gap: 10px; margin-top: 20px }
+.invite-actions button { flex: 1; min-height: 44px }
+.invite-actions svg { width: 17px; height: 17px }
+#invite-share, .invite-actions:has(#invite-share[hidden]) #invite-copy { color: #fffdf7; background: var(--red) }
+#invite-status { color: var(--red); text-align: center; margin: 10px 0 0 }
+#invite-status:empty { margin: 0 }
 body:has(#wiki-dialog[open]) { overflow: hidden }
 #wiki-dialog {
   width: min(1510px, 96vw);
@@ -388,7 +444,6 @@ body:has(#wiki-dialog[open]) { overflow: hidden }
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 10px 4%;
-  border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
 #wiki-title { font: 22px var(--serif) }
@@ -403,7 +458,7 @@ body:has(#wiki-dialog[open]) { overflow: hidden }
 }
 #wiki-practice:enabled:hover { background: #8c2d1b }
 #wiki-practice span { font: 22px KaiTi, serif }
-#wiki-practice em { font-style: normal; border-left: 1px solid #ffffff66; margin-left: 3px; padding-left: 9px }
+#wiki-practice em { font-style: normal; margin-left: 3px }
 #wiki-frame, #wiki-status { grid-area: 2 / 1 }
 #wiki-frame { display: block; width: 100%; height: 100%; border: 0 }
 #wiki-status { place-self: center }
@@ -452,7 +507,7 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   :root { --side: min(87vw, 57dvh, 100dvh - 465px, 610px); --top: 112px }
   header { grid-template-columns: 1fr auto; grid-template-rows: 60px 44px; padding: 8px 5vw 0 }
   .brand { font-size: clamp(17px, 5.4vw, 22px); gap: 2vw }
-  .brand img { width: clamp(22px, 7vw, 29px) }
+  .brand img { width: clamp(28px, 8.5vw, 35px) }
   #offline-status { font-size: 11px; min-height: 19px; gap: 2px }
   nav { grid-row: 2; grid-column: 1 / -1; justify-self: center; gap: clamp(14px,5vw,32px); font-size: 14px }
   .utilities { gap: 0 }
@@ -463,7 +518,7 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   #sheet { grid-row: 2 }
   #hint { grid-row: 3 }
   .toolbar { grid-row: 5 }
-  .details, .tools { width: min(92vw, max(var(--side), 300px)); grid-row: 1 }
+  .details, .tools { width: min(92vw, max(var(--side), 390px)); grid-row: 1 }
   .details { margin: 0 0 16px; min-height: 66px }
   #lesson, #free-info { min-height: 76px }
   .tools { align-self: start; margin: 0 }
@@ -486,21 +541,36 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
     transform-origin: 50% 50%;
     transform: translateX(-50%) rotate(188deg) scaleX(calc(var(--width, 1) * 1.85));
   }
-  #lesson { display: grid; width: calc(100% - 62px); grid-template-columns: auto auto; align-items: center }
+  #lesson { display: flex; width: calc(100% - 62px); align-items: center; justify-content: space-between; gap: 6px }
+  .lesson-nav { width: min(100%, 225px); grid-template-columns: 38px minmax(0, 1fr) 38px }
   #lesson .eyebrow, #free-info .eyebrow, .tools small, #glyph { display: none }
-  #title, #free-info h1 { font-size: clamp(23px, 7.4vw, 30px); margin: 0; line-height: 1.3 }
+  #title, #free-info h1 { font-size: clamp(21px, 6.7vw, 30px); margin: 0; line-height: 1.3 }
+  html:lang(zh) #title { font-size: 30px }
   #free-info p { font-size: 13px; margin: 2px 0 0; line-height: 1.3; width: calc(100% - 62px) }
-  .reading { font-size: 12px; gap: 8px }
+  .reading { font-size: 12px; gap: 6px }
   #pinyin { font-size: 15px }
-  .lesson-controls { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 4px; justify-self: start }
-  .circle { width: 40px; height: 40px }
-  #watch { min-width: 40px; height: 40px; margin-left: 2px; font-size: 13px }
+  .lesson-controls { flex: none; margin: 0; gap: 3px }
+  .lesson-controls button {
+    min-width: clamp(43px, 12.5vw, 56px);
+    flex-direction: column;
+    gap: 4px;
+    min-height: 52px;
+    font-size: 12px;
+    border: 0;
+    border-radius: 10px;
+  }
+  .lesson-controls button, #watch { background: transparent }
+  #invite svg, #watch svg { width: 21px; height: 21px }
   .tools { height: 65px; align-items: end; padding-right: 0; pointer-events: none; --stone: 47px }
   #stone { pointer-events: auto }
   #ink-level { font-size: 11px; margin-top: 2px }
-  #level { margin-left: 0 }
+  html:lang(zh) #level { margin-left: 3px }
   .toolbar { padding: 6px 10px; font-size: 13px }
   #hint { font-size: 14px }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  /* Keep the lesson near the tabs when the paper is limited by screen width. */
+  #desk { align-content: space-around }
 }
 @media (max-width: 590px) {
   :root { --side: min(92vw, max(100dvh - 465px, 300px)) }
@@ -509,10 +579,14 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   .toolbar { width: min(95vw, 425px); padding: 6px; justify-content: space-evenly; gap: 0 }
   .toolbar > button { padding: 0; min-width: 0; flex: 1 1 0; gap: 1px }
   .toolbar .divider { margin: 0 2px }
-  #surface-label, #watch span { display: none }
+  #surface-label { display: none }
 }
 @media (max-width: 380px) {
   nav { font-size: 13px; gap: 4vw }
+  #lesson { width: calc(100% - 52px); gap: 2px }
+  .lesson-nav { grid-template-columns: 32px minmax(0, 1fr) 32px }
+  .reading { font-size: 11px; gap: 4px }
+  #pinyin { font-size: 13px }
   #wiki-open i { display: none }
   .toolbar { width: 97vw; padding-inline: 4px }
   .toolbar .divider { display: none }
@@ -546,10 +620,11 @@ dialog p { color: #595851; font-size: 14px; line-height: 1.65; margin: 8px 0 }
   .details { margin: 0; padding: 0; width: 100%; text-align: center; align-self: center }
   #lesson, #free-info { min-height: 0 }
   #lesson { display: block; width: 100% }
-  #title, #free-info h1 { font-size: 26px }
-  .reading, .lesson-controls { justify-content: center }
-  .lesson-controls { margin-top: 8px; justify-self: center }
-  #watch span { display: none }
+  .lesson-nav { margin: auto; grid-template-columns: 30px minmax(0, 1fr) 30px }
+  #title, #free-info h1 { font-size: clamp(21px, 3.3vw, 26px) }
+  .reading { font-size: 11px; gap: 4px }
+  #pinyin { font-size: 13px }
+  .lesson-controls { margin-top: 8px }
   #free-info p { padding-inline: 8px; width: 100% }
   #hint { grid-row: 2; max-width: 17em; padding: 0 6px; font-size: 13px; text-wrap: balance }
   .tools { grid-column: 3; grid-row: 1; width: 100%; height: auto; align-items: center; --stone: clamp(48px, 16dvh, 96px) }

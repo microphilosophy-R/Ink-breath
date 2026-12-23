@@ -1,6 +1,6 @@
 # Image register · 书法图鉴图源
 
-These photographs and the three comparison sheets belong to the noncommercial study wiki. The web build includes the study images in a page loaded on demand from the desk. The combined offline file includes this page too. The Android build excludes it. Keep the source credits and noncommercial terms with the wiki and comparison sheets.
+The noncommercial wiki pairs these photographs with practice examples drawn by the desk. The web desk opens the wiki on demand. The combined offline file includes this page too. The Android build excludes it. Keep the source credits and noncommercial terms with the wiki and archived comparison sheets.
 
 The [catalogue](../wiki/catalogue.ts) records each detail as x, y, width and height in pixels from the top left of the local file. The wiki displays the original tones, scales uniformly and adds a red locator frame only in the context view. The display size of a character does not indicate the size of the original work.
 
@@ -29,8 +29,14 @@ Wang Xizhi 王羲之, *Orchid Pavilion Preface*, 353. The original is lost. The 
 
 [Local photograph](running/lantingxu.jpg) of the main text, 4513 × 1480 pixels. [Wikimedia Commons, LantingXu.jpg](https://commons.wikimedia.org/wiki/File:LantingXu.jpg), public domain, retrieved through the [BHCC mirror](https://github.com/Lingggao/BHCC). The three excerpts are 會稽**山**陰, 夫**人**之相與 and 流觴曲**水**.
 
-## Engine studies
+## Study archive
 
-[First study](first.png) shows the nine saved canvases from the first pressure comparison at full assistance. Each [saved PNG](first-study/) retains a transparent background and the original 600 × 600 canvas dimensions. [Brush only](brush.png) and [Guided study](guided.png) are outputs of the current [study profiles](../../src/studies.ts).
+The wiki uses nine [hand-authored practice paths](../../src/studies.ts), one for each character and script. The following files document how the comparison developed.
 
-After `npm run wiki`, run `playwright-cli run-code --filename tests/wiki.browser.js` in an open local Playwright CLI session to check the standalone page and capture three new comparison sheets in `output/playwright/wiki-*.png`. The test leaves the archived first-study canvases untouched.
+- [First study](first.png) preserves the first pressure comparison at full assistance. Each [saved PNG](first-study/) retains its transparent background and original 600 × 600 canvas dimensions.
+- [Brush only](brush.png) holds the [lesson gesture](../../src/lessons.ts) and speed constant across the three scripts to isolate the effects of contact width and tip shape.
+- [Guided study](guided.png) shows the nine paths used in the wiki. Compare the fork in clerical 山, the shortened left leg of clerical 人 and the compact centre of running 水.
+
+The last two sheets use the desk’s [Natural simulation](../../src/brush.ts), [style profiles](../../src/styleBrush.ts) and [bristle renderer](../../src/ink.ts).
+
+After `npm run wiki`, run `playwright-cli run-code --filename tests/wiki.browser.js` in an open local Playwright CLI session to check the standalone page.

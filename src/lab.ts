@@ -157,7 +157,7 @@ export function makeLab(brush: () => Omit<Stroke, 'samples'>, controls: Controls
     menu.hidden = !open
     toggle.setAttribute('aria-expanded', String(open))
   }
-  toggle.onclick = () => { if (!writing()) openMenu(menu.hidden) }
+  toggle.onclick = () => { if (!writing()) openMenu(Boolean(menu.hidden)) }
   document.addEventListener('pointerdown', e => {
     if (!menu.hidden && !(e.target as Element).closest('.compare-menu')) openMenu(false)
   })

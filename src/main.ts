@@ -6,6 +6,8 @@ import { clear, context, drawMark, keepPhysicalLayer, layer, livePreview, type M
 import { writing } from './input.ts'
 import { cancelPressure, listenWithPressure } from './pressure.ts'
 import { android, connectAndroid, savePng } from './android.ts'
+import { parseInvite } from './invite.ts'
+import { invitation, openInvitation } from './inviteDialog.ts'
 import { setupOffline } from './offline.ts'
 import { makeLab } from './lab.ts'
 import { setupLanguage, t } from './language.ts'
@@ -313,7 +315,7 @@ el('surface').onclick = () => {
   changeSheet()
 }
 setInterval(() => {
-  if (!water || mode === 'lab' || sheet.empty || writing() || lifting || wiki.open) return
+  if (!water || mode === 'lab' || sheet.empty || writing() || lifting || wiki.open || invitation.open) return
   const now = performance.now()
   marks.canvas.style.opacity = String(sheet.opacity(now))
   if (sheet.evaporate(now)) {
@@ -331,6 +333,18 @@ function step(direction: number) {
 }
 el('previous').onclick = () => step(-1)
 el('next').onclick = () => step(1)
+el('invite').onclick = () => {
+  if (writing()) return
+  stopDip()
+  stopWatching()
+  update()
+  const page = sheet.page
+  const start = performance.now()
+  invitation.onclose = () => {
+    if (water) page.born += performance.now() - start
+  }
+  openInvitation({ glyph: lessons[lesson].glyph, brush: controls.key })
+}
 el('watch').onclick = () => {
   if (writing()) return
   seal = false
@@ -461,7 +475,7 @@ function labelFullscreen() {
 document.onfullscreenchange = labelFullscreen
 
 window.addEventListener('keydown', e => {
-  if (help.open || wiki.open || mode === 'lab' || writing()) return
+  if (help.open || wiki.open || invitation.open || mode === 'lab' || writing()) return
   if (e.key === 'Escape') {
     stopWatching()
     seal = false
@@ -480,6 +494,17 @@ window.addEventListener('keyup', e => {
   if (e.code === 'Space') stopDip()
 })
 
+function followInvitation() {
+  const prompt = parseInvite(location.hash)
+  if (!prompt || writing() || help.open || wiki.open || invitation.open) return
+  settleLift()
+  stopDip()
+  lesson = lessons.findIndex(item => item.glyph === prompt.glyph)
+  guide = true
+  controls.select(prompt.brush)
+  switchMode('practice')
+}
+
 loadLesson(lesson)
 level(ink)
 changeSheet()
@@ -495,9 +520,13 @@ setupLanguage(el('language'), () => {
   lab.localize()
 })
 
+followInvitation()
+window.addEventListener('hashchange', followInvitation)
+
 connectAndroid(() => {
   if (cancelPressure()) return true
-  if (help.open) help.close()
+  if (invitation.open) invitation.close()
+  else if (help.open) help.close()
   else if (writing()) return true
   else if (watching() || seal) {
     stopWatching()

@@ -27,7 +27,9 @@ const icons: Record<string, string> = {
   down: 'm6 9 6 6 6-6',
   play: 'm7 4 12 8-12 8Z',
   stop: 'M6 6h12v12H6Z',
-  paper: 'M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h5',
+  paper: 'M3 5Q11 2.5 21 4L20 14Q19 18 13 20H3Q4.5 12.5 3 5ZM12 20Q15 18 14 14Q17 15 20 13',
+  share: 'M9 7 12 4 15 7M12 4v11M7 10H4v11h16V10h-3',
+  copy: 'M8 8h12v13H8zM4 16V3h12',
   water: 'M12 2C10 6 5 10 5 14a7 7 0 1 0 14 0c0-4-5-8-7-12ZM8.5 14a3.5 3.5 0 0 0 3.5 3.5',
   grid: 'M3 3h18v18H3ZM12 3v18M3 12h18M3 3l18 18M21 3 3 21',
   eye: 'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -43,9 +45,10 @@ const icons: Record<string, string> = {
 
 export function icon(name: string) {
   const fill = name === 'play' || name === 'stop' ? 'currentColor' : 'none'
+  const seal = name === 'paper' ? '<rect x="7" y="7" width="3.5" height="3.5" rx=".5" fill="var(--red)" stroke="none"/>' : ''
   return `<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
     stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${fill}">
-    <path d="${icons[name]}" /></svg>`
+    <path d="${icons[name]}" />${seal}</svg>`
 }
 
 export function setIcon(id: string, name: string) {
